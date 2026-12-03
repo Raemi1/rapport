@@ -1,0 +1,3750 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#e9edf2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151a21" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rapport">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Rapport</title>
+<style>
+/* Gestaltung. Farben stehen ganz oben in :root (hell) und darunter für den dunklen Modus.
+   Ab «#print» und «.pg» folgen die Regeln für das PDF. */
+:root {
+  --bg: #e9edf2;
+  --card: #fff;
+  --tx: #202936;
+  --mut: #687484;
+  --ink: #315a9b;
+  --inkx: #fff;
+  --bd: #d5dce5;
+  --run: #f5e9c9;
+  --runx: #5b481b;
+  --bad: #b3261e;
+  --extra: #dcece5;
+  --extra-tx: #285943;
+  --internal: #eef1f4;
+  --internal-tx: #596575;
+  --travel: #e7edf5;
+  --pause: #f7eadf;
+  --travel-bar: #9db4d6;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #151a21;
+    --card: #202833;
+    --tx: #e8edf4;
+    --mut: #a2adbb;
+    --ink: #8eabdf;
+    --inkx: #101b30;
+    --bd: #394554;
+    --run: #514522;
+    --runx: #fff0bd;
+    --bad: #ff8a80;
+    --extra: #294438;
+    --extra-tx: #c5e6d4;
+    --internal: #303945;
+    --internal-tx: #c2ccd8;
+    --travel: #29394d;
+    --pause: #49372d;
+    --travel-bar: #5f7aa8;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #151a21;
+  --card: #202833;
+  --tx: #e8edf4;
+  --mut: #a2adbb;
+  --ink: #8eabdf;
+  --inkx: #101b30;
+  --bd: #394554;
+  --run: #514522;
+  --runx: #fff0bd;
+  --bad: #ff8a80;
+  --extra: #294438;
+  --extra-tx: #c5e6d4;
+  --internal: #303945;
+  --internal-tx: #c2ccd8;
+  --travel: #29394d;
+  --pause: #49372d;
+  --travel-bar: #5f7aa8;
+}
+* {
+  box-sizing: border-box;
+}
+#app {
+  overflow-wrap: anywhere;
+}
+.chip {
+  max-width: 100%;
+}
+html {
+  scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 64px);
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--tx);
+  font:
+    16px/1.4 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 12px 12px 48px;
+}
+h1 {
+  font-size: 1.15rem;
+  margin: 4px 0 10px;
+  font-weight: 700;
+}
+h2 {
+  font-size: 1rem;
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+.tabs {
+  display: flex;
+  gap: 6px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 0 -12px 8px;
+  padding: 8px 12px;
+  background: var(--bg);
+  box-shadow: 0 1px 0 var(--bd);
+}
+.tabs button {
+  flex: 1;
+  padding: 11px 0;
+  border: 1.5px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 600;
+  border-radius: 8px;
+}
+.tabs button.on {
+  background: var(--ink);
+  color: var(--inkx);
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.run {
+  background: var(--run);
+  color: var(--runx);
+  border-color: var(--run);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  padding: 11px 14px;
+  border: 1.5px solid var(--bd);
+  background: var(--card);
+  color: var(--tx);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+}
+.chip.on {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--inkx);
+}
+.pd {
+  margin-top: 14px;
+}
+.pd .pdt {
+  width: 100%;
+}
+.pd .chips {
+  margin-top: 4px;
+}
+.big {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+.big button {
+  padding: 22px 0;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  border-radius: 10px;
+  border: 0;
+  background: var(--ink);
+  color: var(--inkx);
+}
+.big button:disabled {
+  opacity: 0.35;
+}
+.row .pill {
+  font-size: 0.85rem;
+  min-width: 70px;
+}
+.add input {
+  min-width: 0;
+}
+button {
+  cursor: pointer;
+}
+button.sec {
+  padding: 10px 14px;
+  border: 1.5px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+}
+button.stop {
+  width: 100%;
+  padding: 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--runx);
+  color: var(--run);
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-top: 8px;
+}
+/* Dezente Farbcodierung der Tätigkeiten */
+.extra-actions .chip {
+  background: var(--extra);
+  border-color: transparent;
+  color: var(--extra-tx);
+}
+.chips .chip:disabled {
+  opacity: 0.45;
+}
+button[data-act="startA"] {
+  background: var(--card);
+  color: var(--tx);
+  border: 1.5px solid var(--bd);
+}
+.activity-current {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  font-weight: 800 !important;
+  box-shadow: 0 0 0 2px var(--card);
+}
+.big button[data-act="startA"].activity-current {
+  background: var(--ink);
+  color: var(--inkx);
+  border-color: var(--ink);
+}
+.big button[data-act="startF"].activity-current {
+  background: var(--travel);
+  border: 2px solid var(--ink);
+}
+button[data-act="startZ"].activity-current {
+  background: var(--extra);
+  border: 2px solid var(--extra-tx);
+}
+.big button[data-act="startF"] {
+  background: var(--travel);
+  color: var(--ink);
+  border: 1px solid var(--bd);
+}
+button[data-act="pause"] {
+  background: var(--pause);
+  color: var(--tx);
+  border-color: transparent;
+}
+button[data-act="startZ"] {
+  background: var(--extra);
+  color: var(--extra-tx);
+  border-color: transparent;
+}
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--tx);
+  background: var(--bg);
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  padding: 9px;
+  width: 100%;
+}
+textarea {
+  min-height: 64px;
+  resize: vertical;
+}
+label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--mut);
+  margin: 8px 0 3px;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 64px auto;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--bd);
+}
+.row:first-of-type {
+  border-top: 0;
+}
+.row .d {
+  grid-column: 1/-1;
+  font-size: 0.85rem;
+  color: var(--mut);
+}
+.pill {
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1.5px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  min-width: 74px;
+}
+.x {
+  border: 0;
+  background: transparent;
+  color: var(--bad);
+  font-size: 1.3rem;
+  padding: 6px 10px;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.nav button {
+  padding: 10px 16px;
+}
+.nav b {
+  text-align: center;
+}
+.tot {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  font-weight: 600;
+}
+.tot .tt {
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--inkx);
+}
+.tot .tt b {
+  font-size: 1.2rem;
+}
+.tot .ts {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px 7px;
+  border-radius: 9px;
+  background: var(--bg);
+}
+.tot .ts small {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--mut);
+}
+.mut {
+  color: var(--mut);
+  font-size: 0.9rem;
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.cx {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  padding: 2px 2px 2px 10px;
+  margin: 0 6px 6px 0;
+  background: var(--card);
+}
+.an {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--tx);
+  font-size: 0.95rem;
+}
+.an input {
+  width: auto;
+  min-width: 20px;
+  height: 20px;
+}
+.li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--bd);
+}
+.li span {
+  flex: 1;
+}
+.li input {
+  width: auto;
+  min-width: 20px;
+  height: 20px;
+}
+.dn {
+  text-decoration: line-through;
+  color: var(--mut);
+}
+.add {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.add button {
+  white-space: nowrap;
+}
+.today-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border-bottom: 1px solid var(--bd);
+}
+.today-entry:last-child {
+  border-bottom: 0;
+}
+.today-kind {
+  font-weight: 650;
+  min-width: 0;
+}
+.today-kind.work {
+  color: var(--ink);
+}
+.today-kind.travel {
+  color: var(--internal-tx);
+}
+.today-kind.extra {
+  color: var(--extra-tx);
+}
+.today-kind.internal {
+  color: var(--internal-tx);
+}
+.today-kind.pause {
+  color: var(--mut);
+}
+.today-time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.today-duration {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.today-entry small {
+  grid-column: 1/-1;
+  margin-top: -6px;
+}
+body {
+  font-variant-numeric: tabular-nums;
+}
+input[type="checkbox"] {
+  accent-color: var(--ink);
+}
+.card {
+  box-shadow: 0 1px 2px rgba(20, 30, 50, 0.07);
+}
+.today-entry {
+  border-left: 4px solid var(--bd);
+}
+.today-entry.work {
+  border-left-color: var(--ink);
+}
+.today-entry.travel {
+  border-left-color: var(--travel-bar);
+}
+.today-entry.extra {
+  border-left-color: var(--extra-tx);
+}
+.today-entry.internal {
+  border-left-color: var(--internal-tx);
+}
+.today-kind {
+  display: flex;
+  flex-direction: column;
+}
+.today-kind .tk-c {
+  color: var(--tx);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.today-kind .tk-t {
+  font-size: 0.84rem;
+}
+.today-kind .tk-t:only-child {
+  font-size: 1rem;
+}
+.cd > summary::after {
+  content: "›";
+  flex: 0 0 auto;
+  margin-left: 2px;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--mut);
+  transition: transform 0.15s;
+}
+.cd[open] > summary::after {
+  transform: rotate(90deg);
+}
+.run > b:first-child {
+  display: block;
+  font-size: 1.08rem;
+}
+.run > b:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #d93025;
+  animation: lauf 1.6s ease-in-out infinite;
+}
+@keyframes lauf {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .run > b:first-child::before {
+    animation: none;
+  }
+}
+.run button.stop[data-act="stop"] {
+  position: sticky;
+  bottom: 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+.run details > summary {
+  font-weight: 700;
+}
+/* Woche: Titel der Listen (Ausgeführte Arbeiten, Material, Pendenzen) und Kundenname bei den Pendenzen */
+label.lt {
+  margin: 16px 0 4px;
+  padding: 7px 10px;
+  border-left: 4px solid var(--ink);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--tx);
+  font-size: 1rem;
+  font-weight: 700;
+}
+label.pc {
+  margin: 16px 0 2px;
+  padding-bottom: 3px;
+  border-bottom: 2px solid var(--ink);
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+#print {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  width: 186mm;
+  visibility: hidden;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
+.big3 {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.big3 button {
+  padding: 18px 0;
+  font-size: 1rem;
+}
+.ed {
+  border-top: 1px solid var(--bd);
+  padding: 4px 0;
+}
+.ed summary {
+  padding: 8px 0;
+}
+.te {
+  padding: 0;
+  border-top: 0;
+  border-bottom: 1px solid var(--bd);
+}
+.te:last-child {
+  border-bottom: 0;
+}
+.te > summary {
+  padding: 10px 11px;
+  border-bottom: 0;
+  cursor: pointer;
+  list-style: none;
+}
+.te > summary::-webkit-details-marker {
+  display: none;
+}
+.te[open] > summary {
+  background: var(--bg);
+}
+.te-b {
+  padding: 0 11px;
+  background: var(--card);
+}
+.chips .chip.int {
+  background: var(--internal);
+  color: var(--internal-tx);
+  border-color: var(--internal-tx);
+}
+.chips .chip.int.on {
+  background: var(--internal-tx);
+  color: var(--card);
+  border-color: var(--internal-tx);
+}
+.kv {
+  padding: 10px 0;
+  border-top: 1px solid var(--bd);
+}
+.sb {
+  padding: 7px 10px !important;
+  font-size: 0.85rem !important;
+}
+.bad {
+  color: var(--bad) !important;
+  border-color: var(--bad) !important;
+}
+.cd > summary {
+  cursor: pointer;
+  list-style: none;
+}
+details > summary {
+  padding: 10px 0;
+  cursor: pointer;
+}
+.li input[type="checkbox"] {
+  min-width: 28px;
+  width: 28px;
+  height: 28px;
+}
+.cd > summary::-webkit-details-marker {
+  display: none;
+}
+.cd[open] > summary {
+  color: var(--ink);
+}
+.cd[open] {
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--bd);
+}
+.bar {
+  height: 8px;
+  background: var(--bg);
+  border: 1px solid var(--bd);
+  border-radius: 5px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+.run label {
+  color: inherit;
+  opacity: 0.8;
+}
+.run .li {
+  border-color: rgba(0, 0, 0, 0.15);
+}
+.run .mut {
+  color: inherit;
+  opacity: 0.7;
+}
+.sym {
+  flex: 1 1 100%;
+  display: flex;
+  gap: 6px;
+}
+.sym button {
+  flex: 1;
+  padding: 7px 0 !important;
+  font-size: 0.85rem !important;
+  font-weight: 400 !important;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+.qn {
+  flex: 1;
+  padding: 10px 2px !important;
+  font-size: 0.9rem !important;
+  white-space: nowrap;
+}
+.row > [data-f="edate"] {
+  grid-column: 2/-1;
+}
+.row input,
+.row select {
+  min-width: 0;
+}
+.undo {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  background: var(--tx);
+  color: var(--bg);
+  padding: 8px 8px 8px 16px;
+  border-radius: 10px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  z-index: 9;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+}
+.undo button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  padding: 8px 10px;
+}
+.tl {
+  margin-top: 10px;
+}
+.tl-ax {
+  position: relative;
+  height: 14px;
+  margin: 0 58px 2px 68px;
+  font-size: 0.7rem;
+  color: var(--mut);
+}
+.tl-ax span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.tl-r {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.tl-d {
+  width: 62px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.tl-b {
+  position: relative;
+  flex: 1;
+  height: 22px;
+  background: var(--bg);
+  border: 1px solid var(--bd);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.tl-b i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 2px;
+}
+.tl-t {
+  width: 52px;
+  text-align: right;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.tld > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.tld > summary::-webkit-details-marker {
+  display: none;
+}
+.tl-e {
+  margin: 6px 0 4px;
+  border: 1px solid var(--bd);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--card);
+}
+.tl-i {
+  margin: 2px 0 0 68px;
+  font-size: 0.8rem;
+  color: var(--bad);
+}
+.tl-g {
+  border: 1.5px dashed var(--bad);
+  box-sizing: border-box;
+}
+.tl-o {
+  background: var(--bad);
+}
+.tl-l {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 10px;
+  font-size: 0.75rem;
+  color: var(--mut);
+}
+.tl-l i {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+[hidden] {
+  display: none !important;
+}
+.pg {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.pg h1 {
+  margin: 0 0 6px;
+}
+.pg .hd {
+  margin: 0 0 14px;
+  line-height: 1.55;
+}
+.pg .ap {
+  font-size: 15pt;
+  font-weight: bold;
+  margin: 4px 0;
+}
+.pg th {
+  background: #d9d9d9;
+}
+.pg td.n,
+.pg th.n {
+  text-align: right;
+  white-space: nowrap;
+}
+.pg td.z {
+  white-space: nowrap;
+}
+.pg td {
+  vertical-align: top;
+}
+.pg tr.sh td {
+  background: #f0f0f0;
+}
+.pg tr.sh td.dy {
+  background: #fff;
+}
+.pg tr.d1 td {
+  border-top: 2px solid #000;
+}
+.pg tr.t td {
+  background: #d9d9d9;
+  border-top: 2px solid #000;
+}
+.pg tr.t.dt td {
+  background: #efefef;
+  border-top: 1px solid #000;
+}
+.pg .fz {
+  margin-left: 14px;
+  font-weight: normal;
+}
+.pg tr.sp td {
+  border: 0;
+  height: 12px;
+  padding: 0;
+  background: #fff;
+}
+.pg .lh {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.pg .lh > div {
+  flex: 1;
+  min-width: 0;
+}
+.pg .lg {
+  object-fit: contain;
+}
+.pg.sgn {
+  page-break-after: auto;
+}
+.pg tr {
+  break-inside: avoid;
+}
+/* Die Total-Zeile bleibt auf derselben Seite wie die letzte Zeile des Tages */
+.pg tr.t {
+  break-before: avoid;
+}
+.pg h3 {
+  break-after: avoid;
+}
+.pg ul {
+  break-inside: avoid;
+}
+.pg table.wrap > tbody > tr,
+.pg table.wrap > tfoot > tr {
+  break-inside: auto;
+}
+.pg table.wrap > tbody > tr > td,
+.pg table.wrap > tfoot > tr > td {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.pg .ftsp {
+  height: 20mm;
+}
+.pg .ft {
+  margin-top: 10px;
+}
+.pg .sig {
+  display: flex;
+  gap: 36px;
+  margin-top: 46px;
+}
+.pg .sig div {
+  flex: 1;
+  border-top: 1px solid #000;
+  padding-top: 4px;
+  font-size: 10pt;
+}
+.pg ul {
+  margin: 2px 0 8px;
+}
+.pg .fn {
+  font-size: 10pt;
+}
+/* PDF: Links (Zeitleiste → Tag, Kunde → sein Rapport) sehen aus wie normaler Text */
+.pg a {
+  color: inherit;
+  text-decoration: none;
+}
+/* PDF: Zeitleiste in der Wochenübersicht */
+.pg .ptl {
+  margin: 0 0 14px;
+  break-inside: avoid;
+}
+.pg .ptl-r {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+}
+.pg .ptl-d {
+  width: 21mm;
+  font-size: 10pt;
+  white-space: nowrap;
+}
+.pg .ptl-t {
+  width: 16mm;
+  text-align: right;
+  font-size: 10pt;
+  white-space: nowrap;
+}
+.pg .ptl-ax {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  font-size: 8pt;
+}
+.pg .ptl-ax span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.pg .ptl-b {
+  position: relative;
+  flex: 1;
+  height: 5mm;
+  border: 1px solid #000;
+  overflow: hidden;
+}
+.pg .ptl-b i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 1px;
+}
+.pg .ptl-b u {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid #ccc;
+}
+.pg .ptl-g,
+.pg .ptl-l i.ptl-g {
+  border: 1.5px dashed #c00000;
+  box-sizing: border-box;
+}
+.pg .ptl-o {
+  background: #c00000;
+}
+.pg .ptl-i {
+  margin-left: calc(21mm + 8px);
+  font-size: 9pt;
+  color: #c00000;
+}
+.pg .ptl-l {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 6px 0 0 calc(21mm + 8px);
+  font-size: 9pt;
+}
+.pg .ptl-l i {
+  display: inline-block;
+  width: 5mm;
+  height: 3mm;
+  margin-right: 4px;
+  vertical-align: -1px;
+  border: 1px solid #000;
+}
+.pg {
+  page-break-after: always;
+  font:
+    12pt Arial,
+    sans-serif;
+  color: #000;
+}
+.pg h1 {
+  font-size: 18pt;
+}
+.pg h3 {
+  font-size: 12pt;
+  margin: 10px 0 2px;
+}
+.pg h2 {
+  font-size: 13pt;
+  margin: 14px 0 4px;
+}
+.pg table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.pg th,
+.pg td {
+  border: 1px solid #000;
+  padding: 4px 6px;
+  text-align: left;
+}
+.pg .t td {
+  font-weight: bold;
+}
+@page {
+  size: A4;
+  margin: 14mm 12mm 18mm;
+  @bottom-right {
+    content: "Seite " counter(page) " / " counter(pages);
+    font:
+      9pt Arial,
+      sans-serif;
+    color: #000;
+  }
+}
+@media print {
+  .pg.sgn .ft {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+  }
+  #app,
+  body > h1 {
+    display: none !important;
+  }
+  #print {
+    position: static;
+    width: auto;
+    visibility: visible;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    padding: 0;
+    max-width: none;
+  }
+}
+</style>
+</head>
+<body>
+<h1>Rapport <small class="mut" style="font-weight:400">v50</small></h1>
+<div id="app"></div><div id="print"></div>
+<script>
+/* ==========================================================================
+   RAPPORT-APP – eine einzige Datei, läuft ohne Internet.
+
+   So funktioniert sie in drei Sätzen:
+   1. Alle Daten stehen im Objekt S und werden mit save() im Browser gespeichert.
+   2. render() baut die ganze Oberfläche jedes Mal neu aus S auf.
+   3. Knöpfe tragen data-act="…", Eingabefelder data-f="…". Die Abschnitte unter
+      «14 EREIGNISSE» ändern S, danach folgen save() und render().
+
+   Regel beim Ändern: S ändern, nicht die Seite. Neue Felder in S auch in norm() eintragen.
+
+   Inhalt
+   1  DATEN LADEN UND SPEICHERN
+   2  HILFSFUNKTIONEN
+   3  ZUSTAND DER OBERFLÄCHE
+   4  ZEITLOGIK
+   5  STICHWORTE
+   6  KUNDEN
+   7  BAUSTEINE DER ANZEIGE
+   8  TAB «ERFASSEN»
+   9  TAB «HEUTE» UND «EINTRAG NACHTRAGEN»
+   10 TAB «WOCHE»
+   11 TAB «MEHR»
+   12 PDF
+   13 AUFBAU DER SEITE
+   14 EREIGNISSE
+   15 START
+
+   Kürzel in den Daten
+   Eintrag: id, d Datum, c Kunde, t Art (A Arbeit, F Fahrt, Z Zusatzarbeit, P Pause),
+            detail Beschrieb, s Von, e Bis, km, a mit Anhänger, ar Arbeiter, rk Rückfahrt
+   Stichworte: S.notes["<Montag der Woche>|<Kunde>"] = {a: Ausgeführt, m: Material, p: Pendenzen}, je Stichwort {t Text, d erledigt, dt Tag der Erfassung}
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1  DATEN LADEN UND SPEICHERN
+   ========================================================================== */
+
+// Schlüssel, unter denen der Browser die Daten ablegt (DKEY: Kopie defekter Daten)
+const KEY = "rapport_v1",
+  DKEY = KEY + "_defekt";
+
+// Meldungstext «1 fehlerhafter Zeiteintrag» / «n fehlerhafte Zeiteinträge»
+const badTxt = (n) => (n === 1 ? "1 fehlerhafter Zeiteintrag" : n + " fehlerhafte Zeiteinträge");
+
+// Macht aus einem Wert sicher einen Text
+const str = (v) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
+
+// Muster für gültiges Datum (RD), gültige Uhrzeit (RT) und die erlaubten Arten eines Eintrags (TYP)
+const RD = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/,
+  RT = /^([01]\d|2[0-3]):[0-5]\d$/,
+  TYP = ["A", "F", "Z", "L", "P"];
+
+// Prüft, ob es das Datum wirklich gibt («2026-02-31» besteht den Mustertest, existiert aber nicht)
+function okDate(s) {
+  if (!RD.test(s)) return false;
+  const [y, m, d] = s.split("-").map(Number),
+    t = new Date(y, m - 1, d);
+  return t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === d;
+}
+
+// Liest aus dem Browser-Speicher, ohne abzustürzen (manche Handys sperren ihn, z. B. im privaten Modus)
+function lsGet(k) {
+  try {
+    return localStorage.getItem(k);
+  } catch (e) {
+    return null;
+  }
+}
+
+// Zähler: so viele Einträge hat norm() zuletzt ausgelassen
+let normBad = 0;
+
+// Prüft geladene Daten (Speicher oder Sicherung) und übernimmt nur bekannte Felder in gültiger Form.
+// Zeiteinträge mit ungültigem Datum oder ungültiger Zeit werden ausgelassen und in normBad gezählt.
+function norm(o, keepRun) {
+  o = o && typeof o === "object" ? o : {};
+  normBad = 0;
+  const arr = (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string" && x))] : []),
+    tim = (v) => str(v).slice(0, 5),
+    num = (v) => {
+      v = +v;
+      return isFinite(v) && v > 0 ? v : 0;
+    };
+  const n = {
+    customers: arr(o.customers),
+    archived: arr(o.archived),
+    entries: [],
+    notes: {},
+    running: null,
+    resume: null,
+    sel: str(o.sel),
+    worker: str(o.worker),
+    addr: Object.create(null),
+    intern: arr(o.intern),
+    logo: /^data:image\//.test(str(o.logo)) ? o.logo : "",
+    logoSz: ["s", "m", "l"].includes(o.logoSz) ? o.logoSz : "m",
+  };
+  const ids = new Set();
+  (Array.isArray(o.entries) ? o.entries : []).forEach((e) => {
+    if (!e || typeof e !== "object") {
+      normBad++;
+      return;
+    }
+    const d = str(e.d),
+      s = tim(e.s),
+      b = tim(e.e);
+    if (!okDate(d) || !RT.test(s) || !RT.test(b)) {
+      normBad++;
+      return;
+    }
+    let id = str(e.id).replace(/[^\w-]/g, "");
+    while (!id || ids.has(id)) id = Date.now() + "" + Math.floor(Math.random() * 1e6);
+    ids.add(id);
+    const t = TYP.includes(e.t) ? e.t : "A",
+      x = {
+        id,
+        d,
+        c: str(e.c),
+        t,
+        detail: str(e.detail),
+        s,
+        e: b,
+        km: t === "F" ? num(e.km) : 0,
+        a: t === "F" && e.a ? 1 : 0,
+      };
+    if (e.ar !== undefined) x.ar = str(e.ar);
+    if (e.rk) x.rk = 1;
+    n.entries.push(x);
+  });
+  if (o.notes && typeof o.notes === "object")
+    Object.keys(o.notes).forEach((k) => {
+      const v = o.notes[k];
+      if (k.indexOf("|") !== 10 || k.length < 12 || !okDate(k.slice(0, 10)) || !v || typeof v !== "object")
+        return;
+      const r = {};
+      for (const f of ["a", "m", "p"]) {
+        let l = v[f];
+        if (typeof l === "string")
+          l = l
+            .split("\n")
+            .map((t) => t.trim())
+            .filter(Boolean)
+            .map((t) => ({ t, d: 0 }));
+        r[f] = Array.isArray(l)
+          ? l
+              .filter((x) => x && typeof x === "object" && str(x.t))
+              .map((x) => (typeof x.dt === "string" && okDate(x.dt) ? { t: str(x.t), d: x.d ? 1 : 0, dt: x.dt } : { t: str(x.t), d: x.d ? 1 : 0 }))
+          : [];
+      }
+      if (r.a.length || r.m.length || r.p.length) n.notes[k] = r;
+    });
+  if (o.addr && typeof o.addr === "object")
+    Object.keys(o.addr).forEach((k) => {
+      if (k !== "__proto__" && typeof o.addr[k] === "string" && o.addr[k]) n.addr[k] = o.addr[k];
+    });
+  if (keepRun) {
+    const r = o.running,
+      q = o.resume;
+    if (r && typeof r === "object" && okDate(str(r.d)) && RT.test(tim(r.s)) && TYP.includes(r.t))
+      n.running = {
+        c: str(r.c),
+        t: r.t,
+        detail: str(r.detail),
+        d: r.d,
+        s: tim(r.s),
+        km: str(r.km),
+        a: r.a ? 1 : 0,
+      };
+    if (q && typeof q === "object" && TYP.includes(q.t))
+      n.resume = { c: str(q.c), t: q.t, detail: str(q.detail) };
+  }
+  return n;
+}
+
+// S = alle gespeicherten Daten der App (Kunden, Einträge, Stichworte, Einstellungen)
+let S = norm({});
+
+// Beim Start: Daten aus dem Browser-Speicher lesen und prüfen
+try {
+  const r = localStorage.getItem(KEY);
+  if (r) {
+    S = norm(JSON.parse(r), 1);
+    if (normBad) {
+      try {
+        localStorage.setItem(DKEY, r);
+      } catch (e) {}
+      alert(
+        badTxt(normBad) +
+          (normBad === 1
+            ? " konnte nicht gelesen werden und wird"
+            : " konnten nicht gelesen werden und werden") +
+          " nicht angezeigt. Die ursprünglichen Daten sind aufbewahrt: im Tab «Mehr» unter «Speicher».",
+      );
+    }
+  }
+} catch (e) {}
+
+// Alte Einträge ohne Arbeiter bekommen den eingestellten Arbeiter
+S.entries.forEach((e) => {
+  if (e.ar === undefined) e.ar = S.worker;
+});
+
+// true, wenn das letzte Speichern fehlgeschlagen ist (rote Warnung)
+let saveFail = false;
+
+// Schreibt S in den Browser-Speicher
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(S));
+    saveFail = false;
+  } catch (e) {
+    if (!saveFail)
+      alert(
+        "Speichern nicht möglich. Die Seite nicht schliessen und im Tab «Mehr» sofort eine Sicherung erstellen.",
+      );
+    saveFail = true;
+  }
+}
+
+
+/* ==========================================================================
+   2  HILFSFUNKTIONEN  (Datum, Zeit, Text, Summen)
+   ========================================================================== */
+
+// $ = Element auf der Seite suchen, pad = Zahl zweistellig schreiben (7 → 07)
+const $ = (s) => document.querySelector(s),
+  pad = (n) => String(n).padStart(2, "0");
+
+// Datum-Objekt → Text «2026-11-29»
+const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+
+// Text «2026-11-29» → Datum-Objekt
+const pd = (s) => {
+  const [a, b, c] = s.split("-").map(Number);
+  return new Date(a, b - 1, c);
+};
+
+// Heutiges Datum und aktuelle Uhrzeit «HH:MM» als Text
+const today = () => ymd(new Date()),
+  nowHM = () => {
+    const d = new Date();
+    return pad(d.getHours()) + ":" + pad(d.getMinutes());
+  };
+
+// Uhrzeit «07:30» → Minuten seit Mitternacht (450)
+const tm = (s) => {
+  const [h, m] = s.split(":").map(Number);
+  return h * 60 + m;
+};
+
+// Kurznamen der Wochentage
+const DT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+
+// Datum für die Anzeige: «Mo 23.11.»
+const fd = (s) => {
+  const d = pd(s);
+  return DT[d.getDay()] + " " + pad(d.getDate()) + "." + pad(d.getMonth() + 1) + ".";
+};
+
+// Datum plus n Tage
+const addDays = (s, n) => {
+  const d = pd(s);
+  d.setDate(d.getDate() + n);
+  return ymd(d);
+};
+
+// Montag der Woche, in der das Datum liegt
+const monday = (s) => addDays(s, -((pd(s).getDay() + 6) % 7));
+
+// Kalenderwoche eines Datums
+function kw(s) {
+  const d = pd(s);
+  d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
+  const j = new Date(d.getFullYear(), 0, 4);
+  return 1 + Math.round(((d - j) / 864e5 - 3 + ((j.getDay() + 6) % 7)) / 7);
+}
+
+// Minuten seit Mitternacht → «HH:MM»
+const hm = (m) => pad(Math.floor(m / 60) % 24) + ":" + pad(m % 60);
+
+// Macht Text ungefährlich fürs Einsetzen in HTML. Immer verwenden, wenn Daten angezeigt werden
+const esc = (s) =>
+  String(s == null ? "" : s).replace(/[&<>\"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// Erster Buchstabe jedes Wortes gross (für Namen und Orte)
+// Kilometer aus einem Eingabefeld: nur endliche Zahlen über 0 zählen (Komma oder Punkt)
+function pkm(v) {
+  const n = parseFloat(String(v == null ? "" : v).replace(",", "."));
+  return isFinite(n) && n > 0 ? n : 0;
+}
+
+const cap = (s) =>
+  String(s || "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/(^|[\s\-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+
+// Vergleich für alphabetisches Sortieren
+const lc = (a, b) => a.localeCompare(b);
+
+// Vergleich für Sortieren nach Tag und Startzeit
+const srt = (x, y) => (x.d < y.d ? -1 : x.d > y.d ? 1 : tm(x.s) - tm(y.s));
+
+// Dauer eines Eintrags in Stunden, auf Viertelstunden gerundet
+// Die Stunden eines Eintrags kommen aus der Tagesberechnung dayCalc(): Von und Bis werden einzeln auf die nächste
+// Viertelstunde gesetzt (auf- UND abgerundet), die Stunden sind der Abstand dazwischen. So gleichen sich Auf- und Abrunden
+// über den Tag aus. Ein Eintrag zählt mindestens ¼ h (Pausen und die laufende Tätigkeit ausgenommen), nichts überschneidet sich.
+// Nur wenn ein Eintrag nicht in der Tagesberechnung steht (laufende Tätigkeit, Eintrag ohne Dauer), wird einzeln gerundet.
+let DI = {},
+  incRun = false;
+function dayCalc(d) {
+  if (DI[d]) return DI[d];
+  const r = S.running,
+    L = S.entries.filter((e) => e.d === d && e.s !== e.e);
+  if (incRun && r && r.d === d && r.s !== nowHM()) L.push({ ...r, id: "run", e: nowHM() });
+  L.sort((a, b) => tm(a.s) - tm(b.s) || tm(a.e) - tm(b.e));
+  const X = L.map((e) => {
+      const s = tm(e.s);
+      return { id: e.id, t: e.t, c: baseOf(e.c), s, end: s + ((tm(e.e) - s + 1440) % 1440), minq: e.t === "P" || e.id === "run" ? 0 : 1 };
+    }),
+    W = 16,
+    out = Object.create(null);
+  // Regel: Eine Fahrt unter ABS Minuten direkt vor oder nach Arbeit beim selben Kunden (Lücke bis GAP Minuten)
+  // zählt zur Arbeit. Sie bekommt im Rapport keine Zeit, die Arbeit beginnt (oder endet) dafür mit der Fahrt.
+  // Beim Erfassen macht addEntry() dasselbe schon im Datenbestand; hier gilt es auch für alte und geänderte Einträge.
+  X.forEach((x, i) => {
+    if (x.t !== "F" || x.end - x.s >= ABS) return;
+    const ok = (y) => y && !y.host && !y.abs && y.t !== "P" && y.c === x.c,
+      nx = X[i + 1],
+      pv = X[i - 1];
+    if (ok(nx) && nx.s - x.end <= GAP && nx.s >= x.s) {
+      x.abs = nx;
+      x.side = 0;
+      nx.s = Math.min(nx.s, x.s);
+    } else if (ok(pv) && x.s - pv.end <= GAP) {
+      x.abs = pv;
+      x.side = 1;
+      pv.end = Math.max(pv.end, x.end);
+    }
+    if (x.abs) x.abs.host = 1;
+  });
+  const Y = X.filter((x) => !x.abs).sort((a, b) => a.s - b.s || a.end - b.end);
+  let prev = [{ k: -1e9, cost: 0, from: null, s: 0 }];
+  Y.forEach((x, i) => {
+    const ns = Math.round(x.s / 15) * 15,
+      ne = Math.round(x.end / 15);
+    // Überschneiden sich die echten Einträge selbst, gilt keine Sperre; ist sie nicht erfüllbar, ebenso nicht
+    const real = i > 0 && x.s >= Y[i - 1].end - 1;
+    let cur = [];
+    [real, false].forEach((strict) => {
+      if (cur.length) return;
+      for (let k = Math.max(0, ne - W); k <= ne + W; k++) {
+        let best = null;
+        prev.forEach((p) => {
+          // Lücken unter GAP Minuten (zwischen zwei Einträgen) werden geschlossen: das Ende des einen ist der Beginn des nächsten
+          const sT = !strict ? ns : x.s - Y[i - 1].end < GAP ? p.k * 15 : Math.max(ns, p.k * 15);
+          if (k * 15 < sT + 15 * x.minq) return;
+          const c = p.cost + ((sT - x.s) / 15) ** 2;
+          if (!best || c < best.cost) best = { k, cost: c, from: p, s: sT };
+        });
+        if (best) {
+          best.cost += ((k * 15 - x.end) / 15) ** 2;
+          cur.push(best);
+        }
+      }
+    });
+    prev = cur;
+  });
+  let node = prev.length ? prev.reduce((m, c) => (c.cost < m.cost ? c : m)) : null;
+  for (let i = Y.length - 1; i >= 0 && node; i--, node = node.from) out[Y[i].id] = [node.s, node.k * 15];
+  X.forEach((x) => {
+    if (x.abs && out[x.abs.id]) {
+      const v = out[x.abs.id][x.side];
+      out[x.id] = [v, v];
+    }
+  });
+  return (DI[d] = out);
+}
+
+// Grenzen der Rundungsregeln in Minuten: ABS = Fahrt darunter zählt zur Arbeit, GAP = Lücke darunter wird geschlossen
+const ABS = 8,
+  GAP = 10;
+
+// Text der Fussnote auf dem Rapport, damit Kunde und Büro die Regeln kennen
+const FN =
+  "Zeiten auf Viertelstunden gerundet, Arbeit zählt mindestens ¼ h. Fahrten unter " +
+  ABS +
+  " Minuten sind in der Arbeitszeit enthalten, die Kilometer werden separat ausgewiesen.";
+
+// Zählt die Zeit dieses Eintrags im Rapport bei der Arbeit? (Fahrt ohne Dauer oder kurze Fahrt neben Arbeit)
+const absorbed = (e) => {
+  if (e.t !== "F") return false;
+  if (e.s === e.e) return true;
+  const v = dayCalc(e.d)[e.id];
+  return !!v && v[0] === v[1];
+};
+
+// Von–Bis auf dem Rapport. Eine Fahrt ohne Dauer (nur Kilometer) hat keine Zeit. In der App bleiben die echten Zeiten stehen.
+const rt = (e) => {
+  if (e.s === e.e) return "–";
+  const v = dayCalc(e.d)[e.id];
+  return v ? (v[0] === v[1] ? "–" : hm(v[0]) + "–" + hm(v[1])) : e.s + "–" + e.e;
+};
+
+const hrs = (e) => {
+  const v = e.id !== "run" || incRun ? dayCalc(e.d)[e.id] : null;
+  if (v) return (v[1] - v[0]) / 60;
+  let n = tm(e.e) - tm(e.s);
+  if (n < 0) n += 1440;
+  const h = Math.round(n / 15) / 4;
+  return h === 0 && n > 0 && e.t !== "P" && e.id !== "run" && !e.run ? 0.25 : h;
+};
+
+// Stunden für die Anzeige: 1.5 → «1 ½ h»
+function fmt(h) {
+  const w = Math.floor(h + 1e-9),
+    f = Math.round((h - w) * 4),
+    y = ["", "¼", "½", "¾"][f];
+  return (w > 0 || !y ? w : "") + (y ? (w > 0 ? " " : "") + y : "") + " h";
+}
+
+// Kilometer für die Anzeige: 12.5 → «12,5 km»
+const km = (n) => (Math.round((+n || 0) * 10) / 10).toString().replace(".", ",") + " km";
+
+// Start und Ende eines Eintrags in Minuten (Ende nach Mitternacht = +1440)
+const sp = (e) => {
+  const a = tm(e.s);
+  let b = tm(e.e);
+  if (b < a) b += 1440;
+  return [a, b];
+};
+
+// Für den Vergleich über Mitternacht: Tagesnummer und absolute Minuten eines Eintrags
+const dayN = (d) => Math.round(pd(d).getTime() / 864e5),
+  absI = (e) => {
+    const a = dayN(e.d) * 1440 + tm(e.s);
+    return [a, a + ((tm(e.e) - tm(e.s) + 1440) % 1440)];
+  };
+
+// Kundenname ohne Ort: «Landi, Bern» → «Landi»
+const baseOf = (c) => String(c || "").split(", ")[0];
+
+// isInt: ist der Kunde als interne Arbeit markiert? dsc: Beschrieb eines Eintrags (leer bei Zusatzarbeit)
+const isInt = (c) => !!c && S.intern.includes(baseOf(c)),
+  dsc = (e) => (e.detail && e.t !== "Z" ? e.detail : "");
+
+// Bezeichnung eines Eintrags: Arbeit, Fahrt, Rückfahrt, Pause oder der Name der Zusatzarbeit
+function typeName(e) {
+  return e.t === "F"
+    ? e.rk
+      ? "Rückfahrt"
+      : "Fahrt"
+    : e.t === "P"
+      ? "Pause"
+      : e.t === "L"
+        ? "Lager intern"
+        : e.t === "Z"
+          ? e.detail || "Zusatzarbeit"
+          : "Arbeit";
+}
+
+// Summe der Stunden einer Liste von Einträgen (mit Art t nur diese Art, ohne t alles ausser Pausen)
+const sum = (es, t) => es.filter((e) => (t ? e.t === t : e.t !== "P")).reduce((a, e) => a + hrs(e), 0);
+
+// Summe der Kilometer
+const kmSum = (es) => es.reduce((a, e) => a + (e.t === "F" ? +e.km || 0 : 0), 0);
+
+// Belegter Speicher in Zeichen und die angenommene Grenze (LIMIT)
+const used = () => {
+    try {
+      if (typeof localStorage.key !== "function") return (localStorage.getItem(KEY) || "").length;
+      let n = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        n += k.length + (localStorage.getItem(k) || "").length;
+      }
+      return n;
+    } catch (e) {
+      return 0;
+    }
+  },
+  LIMIT = 5e6;
+
+// Höhe des Logos auf dem Rapport in mm: klein, mittel, gross
+const LOGO_H = { s: 18, m: 28, l: 40 };
+
+// Die Knöpfe unter «Zusatzarbeit beim Kunden». Hier Texte ändern oder ergänzen
+const EXTRA = [
+  "Material für Auftrag richten",
+  "Fahrzeug aufräumen und auffüllen",
+  "Restmaterial zurücknehmen und versorgen",
+  "Telefon-Support",
+  "Fernwartung",
+  "Verrechenbare Lagerarbeit",
+];
+
+
+/* ==========================================================================
+   3  ZUSTAND DER OBERFLÄCHE  (was ist offen, was wird gerade bearbeitet; wird nicht gespeichert)
+   ========================================================================== */
+
+// tab = offener Tab (e Erfassen, h Heute, w Woche, s Mehr), wk = Montag der angezeigten Woche, exp = Text von «Rapport als Text»
+let tab = "e",
+  wk = monday(today()),
+  exp = "";
+
+// pdfDays = gewählte Tage für die Kundenrapporte (Nachlieferung). Leer = ganze Woche. pdOpen = Auswahl aufgeklappt
+let pdfDays = [],
+  pdOpen = false;
+
+// en = Stichwort in Bearbeitung, rn = Kunde beim Umbenennen, kvOpen = «Kunden verwalten» offen, eo = aufgeklappter Eintrag, kvq = Suchtext in «Kunden verwalten»
+let en = null,
+  rn = "",
+  kvOpen = false,
+  eo = "",
+  kvq = "";
+
+// Nachtrag-Formular: offen?, vorbelegte Werte (mf), letzte Meldung (mlast), Fokus setzen, zum Kunden springen (goC)
+let mOpen = false,
+  mf = null,
+  mlast = "",
+  mfocus = false,
+  goC = false;
+
+// «Rückgängig» und welche Felder gerade aufgeklappt sind (Pendenzen, Tag, Kunde)
+let undo = null,
+  ut = 0,
+  opOpen = false,
+  rqOpen = false,
+  dOpen = "",
+  cOpen = "";
+
+// Blendet in «Kunden verwalten» Zeilen aus, die nicht zum Suchtext passen
+const kvHide = (x) => (kvq && rn !== x && !x.toLowerCase().includes(kvq) ? " hidden" : "");
+
+// Vorgabe-Datum fürs Nachtragen im Tab «Woche»
+const dflt = () => {
+  const t = today();
+  return t >= wk && t <= addDays(wk, 6) ? t : wk;
+};
+
+
+/* ==========================================================================
+   4  ZEITLOGIK  (Starten, Stoppen, Pause, Überschneidungen)
+   ========================================================================== */
+
+// Wie viele Minuten läuft die Tätigkeit schon?
+function runMin(r) {
+  const d = pd(r.d);
+  d.setHours(0, tm(r.s), 0, 0);
+  return Math.floor((Date.now() - d) / 6e4);
+}
+
+// Fügt einen Eintrag hinzu, ohne dass Zeit verloren geht. Ein Eintrag unter 8 Minuten würde auf 0 h gerundet.
+// Darum wird seine Zeit an einen direkt anschliessenden Eintrag desselben Kunden gehängt (eine kurze Fahrt zählt dann
+// als Arbeitszeit). Gibt es keinen, bleibt er stehen: eine kurze Fahrt wird zur Arbeit, und hrs() zählt ihn mit mindestens ¼ h.
+// Die Kilometer einer kurzen Fahrt bleiben als Fahrt ohne Dauer (Von = Bis) erhalten. Gibt {note, short, undo} zurück.
+function addEntry(n) {
+  const added = [n.id],
+    dm = (tm(n.e) - tm(n.s) + 1440) % 1440,
+    near = (a, b) => Math.abs(tm(a) - tm(b)) <= 1;
+  let host = null,
+    old = null,
+    note = "",
+    short = "";
+  if (n.t === "P" || dm < 1 || dm > 7) S.entries.push(n);
+  else {
+    host =
+      S.entries
+        .filter(
+          (x) =>
+            x !== n &&
+            x.d === n.d &&
+            (x.c || "") === (n.c || "") &&
+            x.t !== "P" &&
+            x.s !== x.e &&
+            (n.t === "F" || (x.t === n.t && (n.t !== "Z" || (x.detail || "") === (n.detail || "")))) &&
+            (near(x.e, n.s) || near(x.s, n.e)),
+        )
+        .sort((a, b) => (a.t === "F") - (b.t === "F"))[0] || null;
+    const carrier = () => {
+      const k = { ...n, id: n.id + "k", e: n.s };
+      S.entries.push(k);
+      added.push(k.id);
+    };
+    if (host) {
+      old = { s: host.s, e: host.e, detail: host.detail, km: host.km };
+      if (near(host.e, n.s)) host.e = n.e;
+      else host.s = n.s;
+      if (n.t !== "F" && n.t !== "Z" && n.detail && !(host.detail || "").includes(n.detail))
+        host.detail = (host.detail ? host.detail + "; " : "") + n.detail;
+      if (n.t === "F" && n.km) {
+        if (host.t === "F") host.km = (+host.km || 0) + n.km;
+        else carrier();
+      }
+      note = "wenige Minuten, bei der Arbeitszeit eingerechnet";
+      short = "in Arbeit eingerechnet";
+    } else if (n.t === "F") {
+      const w = { ...n, t: "A", km: 0, a: 0 };
+      delete w.rk;
+      S.entries.push(w);
+      if (n.km) carrier();
+      note = "wenige Minuten, als Arbeitszeit gezählt";
+      short = "als Arbeit gezählt";
+    } else S.entries.push(n);
+  }
+  return {
+    note,
+    short,
+    undo: () => {
+      S.entries = S.entries.filter((x) => !added.includes(x.id));
+      if (host) Object.assign(host, old);
+    },
+  };
+}
+
+// Beendet die laufende Tätigkeit und speichert sie als Eintrag.
+// Fragt nach, wenn sie über 12 Stunden läuft. absorb = eine sehr kurze Fahrt geht in der folgenden Arbeit auf
+function stop(absorb) {
+  const r = S.running;
+  if (!r) return true;
+  const el = runMin(r);
+  let e = nowHM();
+  if (el > 720) {
+    const v = prompt(
+      "«" +
+        typeName(r) +
+        "» läuft seit " +
+        fd(r.d) +
+        " " +
+        r.s +
+        ". Stopp vergessen?\nWann war wirklich Schluss? (Uhrzeit, z. B. 17:00)",
+      "",
+    );
+    if (v === null) return false;
+    const m = /^(\d{1,2})[:.]?(\d{2})$/.exec(v.trim());
+    if (!m || +m[1] > 23 || +m[2] > 59) {
+      alert("Bitte die Uhrzeit als HH:MM eingeben, z. B. 17:00.");
+      return false;
+    }
+    e = pad(+m[1]) + ":" + m[2];
+  } else if (e === r.s) {
+    // Gleiche Minute: kein Zeiteintrag, aber die Kilometer einer Fahrt bleiben erhalten
+    const k0 = r.t === "F" ? pkm(r.km) : 0;
+    if (k0)
+      addEntry({
+        id: Date.now() + "" + Math.floor(Math.random() * 999),
+        d: r.d,
+        c: r.c || "",
+        t: "F",
+        detail: "",
+        s: r.s,
+        e: r.s,
+        km: k0,
+        a: r.a ? 1 : 0,
+        ar: S.worker || "",
+      });
+    S.running = null;
+    return true;
+  }
+  const kmv = r.t === "F" ? pkm(r.km) : 0,
+    short = r.t === "F" && el <= 720 && (tm(e) - tm(r.s) + 1440) % 1440 < 8,
+    ab = absorb && short;
+  if (!ab || kmv)
+    addEntry({
+      id: Date.now() + "" + Math.floor(Math.random() * 999),
+      d: r.d,
+      c: r.c || "",
+      t: r.t,
+      detail: r.t === "Z" ? r.detail || "" : kurz(r.detail || "").trim(),
+      s: r.s,
+      e: ab ? r.s : e,
+      km: kmv,
+      a: r.t === "F" && r.a ? 1 : 0,
+      ar: S.worker || "",
+    });
+  S.running = null;
+  return ab ? { d: r.d, s: r.s } : true;
+}
+
+// Startet eine Tätigkeit (A Arbeit, F Fahrt, Z Zusatzarbeit, P Pause) und beendet die vorherige
+function begin(t, detail = "") {
+  if (["A", "F", "Z"].includes(t) && !S.sel) {
+    alert("Bitte zuerst einen Kunden auswählen.");
+    return;
+  }
+  const c = ["L", "P"].includes(t) ? "" : S.sel,
+    q = S.running;
+  if (q && q.t === t && q.c === c && (q.detail || "") === detail) return;
+  let st = null;
+  if (q) {
+    const x = stop(["A", "Z", "L"].includes(t));
+    if (x === false) {
+      save();
+      render();
+      return;
+    }
+    if (x !== true) st = x;
+  }
+  S.resume = t === "P" && q && q.t !== "P" ? { c: q.c, t: q.t, detail: q.detail || "" } : null;
+  S.running = { c, t, detail, d: st ? st.d : today(), s: st ? st.s : nowHM(), km: "", a: 0 };
+  save();
+  render();
+}
+
+// Beendet die Pause und setzt die Tätigkeit von vorher fort
+function endPause() {
+  const rs = S.resume;
+  if (stop() === false) return;
+  S.resume = null;
+  if (rs) S.running = { c: rs.c, t: rs.t, detail: rs.detail, d: today(), s: nowHM(), km: "", a: 0 };
+}
+
+// Sucht einen anderen Eintrag, der sich zeitlich mit e überschneidet
+function clash(e) {
+  if (e.s === e.e) return undefined;
+  const [a, b] = absI(e),
+    p = addDays(e.d, -1),
+    n = addDays(e.d, 1),
+    r = S.running;
+  const pool =
+    r && e.id !== "run" && r.s !== nowHM() ? S.entries.concat([{ ...r, id: "run", e: nowHM() }]) : S.entries;
+  return pool.find((x) => {
+    if (x.id === e.id || x.s === x.e || (x.d !== e.d && x.d !== p && x.d !== n)) return false;
+    const [c, d] = absI(x);
+    return a < d && c < b;
+  });
+}
+
+// Prüft Von/Bis: gleiche Zeiten ablehnen, bei Mitternacht oder über 12 Stunden nachfragen
+function spanOk(s, e) {
+  if (s === e) {
+    alert("«Von» und «Bis» sind gleich. Bitte die Zeiten prüfen.");
+    return false;
+  }
+  const m = (tm(e) - tm(s) + 1440) % 1440;
+  if (tm(e) < tm(s) || m > 720)
+    return confirm(
+      (tm(e) < tm(s)
+        ? "«Bis» liegt vor «Von». Der Eintrag geht über Mitternacht und dauert "
+        : "Der Eintrag dauert ") +
+        fmt(Math.round(m / 15) / 4) +
+        ". Stimmt das?",
+    );
+  return true;
+}
+
+
+/* ==========================================================================
+   5  STICHWORTE  (Ausgeführt, Material, Pendenzen)
+   ========================================================================== */
+
+// Stichworte eines Kunden für eine Woche: {a: Ausgeführt, m: Material, p: Pendenzen}. Legt sie bei Bedarf an
+function getN(w, c) {
+  const k = w + "|" + c,
+    n = (S.notes[k] = S.notes[k] || { a: [], m: [], p: [] });
+  for (const f of ["a", "m", "p"]) {
+    if (typeof n[f] === "string")
+      n[f] = n[f]
+        .split("\n")
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .map((t) => ({ t, d: 0 }));
+    if (!Array.isArray(n[f])) n[f] = [];
+  }
+  return n;
+}
+
+// Fügt Stichworte hinzu. Mehrere werden mit Strichpunkt, Zeilenumbruch oder Komma mit Leerzeichen getrennt (nicht bei «2,5»)
+function addItems(w, c, l, v) {
+  const n = getN(w, c);
+  v.split(/[\n;]|,\s+/)
+    .map((s) => kurz(s).trim())
+    .filter(Boolean)
+    .forEach((t) => n[l].push({ t, d: 0, dt: today() }));
+}
+
+// Kürzt diktierten Text in allen drei Stichwortlisten: «zwei Stück Rohr Durchmesser zwanzig mal drei Meter»
+// wird zu «2 Stk. Rohr Ø 20 × 3 m». Einheiten werden nur direkt nach einer Zahl gekürzt, «Durchmesser» nur vor einer Zahl,
+// damit normale Sätze («ein paar Meter Kabel verlegt») unverändert bleiben. Gilt nur beim Hinzufügen. Wer ein Stichwort danach antippt und ändert,
+// bekommt genau das, was er schreibt.
+// ZAHL: ausgeschriebene Zahlen. EINHEIT: Wort (klein geschrieben) → Abkürzung. Hier ergänzen oder ändern.
+const ZAHL = { null: 0, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, dreizehn: 13, vierzehn: 14, fünfzehn: 15, sechzehn: 16, siebzehn: 17, achtzehn: 18, neunzehn: 19, zwanzig: 20, fünfundzwanzig: 25, dreissig: 30, dreißig: 30, vierzig: 40, fünfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90, hundert: 100, zweihundert: 200, dreihundert: 300, vierhundert: 400, fünfhundert: 500, tausend: 1000 };
+const EINHEIT = { stück: "Stk.", stücke: "Stk.", stücken: "Stk.", stk: "Stk.", meter: "m", metern: "m", millimeter: "mm", zentimeter: "cm", quadratmillimeter: "mm²", quadrat: "mm²", kilogramm: "kg", kilo: "kg", liter: "l", zoll: "″", durchmesser: "Ø", ampere: "A", volt: "V", kilowatt: "kW", watt: "W" };
+function kurz(t) {
+  t = t.replace(/(\S)Ø/g, "$1 Ø");
+  // P = Wortanfang (davor kein Buchstabe, keine Ziffer, kein Bindestrich), E = Wortende.
+  // Bewusst ohne «Lookbehind» geschrieben, damit auch ältere Handys die App starten.
+  const P = "(^|[^\\p{L}\\d-])", E = "(?![\\p{L}\\d-])", U = Object.keys(EINHEIT).filter((u) => u !== "durchmesser").sort((a, b) => b.length - a.length).join("|");
+  // ein/eine/einen wird nur vor einer Einheit oder vor «mal» zur Zahl 1 («ein Meter», nicht «ein Kabel»)
+  t = t.replace(new RegExp(P + "(?:ein|eine|einen|einem|einer)(?=\\s+(?:" + U + "|mal)" + E + ")", "giu"), (m, p) => p + "1");
+  const Z = Object.keys(ZAHL).join("|");
+  // «dreimal», «zwei-mal» → «3 mal»
+  t = t.replace(new RegExp(P + "(" + Z + ")[- ]?mal" + E, "giu"), (m, p, z) => p + ZAHL[z.toLowerCase()] + " mal");
+  // «acht» bleibt in «Acht geben» stehen
+  t = t.replace(new RegExp(P + "(" + Z + ")" + E, "giu"), (m, p, z, o, s) =>
+    /^acht$/i.test(z) && /^\s+(?:geben|gegeben|nehmen|lassen)/i.test(s.slice(o + m.length)) ? m : p + ZAHL[z.toLowerCase()],
+  );
+  // «Durchmesser 20» → «Ø 20», auch zusammengeschrieben: «Rohrdurchmesser 8» → «Rohr Ø 8»
+  t = t.replace(/(\p{L}+?)-?durchmesser(?=\s*\d)/giu, "$1 Ø").replace(/(^|[^\p{L}\d])durchmesser(?=\s*\d)/giu, (m, p) => p + EINHEIT.durchmesser);
+  // Gesprochen: «zwei komma fünf» → «2,5»
+  t = t.replace(/(\d)\s+komma\s+(\d)/giu, "$1,$2");
+  // Die Spracheingabe schreibt auch «3-mal», «3mal», «3 Mal»
+  t = t.replace(/(\d)\s*-?\s*mal(?![\p{L}\d])/giu, "$1 mal").replace(/(\d)\s*[×✕]\s*/g, "$1 × ");
+  t = t.replace(/(\d)\s?mm\s?2\b/g, "$1 mm²").replace(/\bmm\s?2\b/g, "mm²").replace(/(\d)\s?(?:qmm|mm\^2)/gi, "$1 mm²");
+  // «3 mal 2,5», «3 * 2,5», «3 x 2,5» → «3 × 2,5»; «5 mal Kabel» → «5 × Kabel»
+  t = t.replace(/(\d)\s*(?:mal|\*|x)\s*(?=\d)/giu, "$1 × ").replace(/(\d)\s*(?:mal\b|\*)\s*/giu, "$1 × ");
+  // Einheit direkt nach einer Zahl: «3 Meter» → «3 m»
+  t = t.replace(new RegExp("(\\d)\\s*(" + U + ")(?![\\p{L}\\d])\\.?", "giu"), (m, d, u) => d + " " + EINHEIT[u.toLowerCase()]);
+  // Abstand: «Ø 20», «3 m», «20 mm», «1″»
+  return t.replace(/(\d)(mm²|mm|cm|m)(?![\p{L}\d])/gu, "$1 $2").replace(/(\S)Ø/g, "$1 Ø").replace(/Ø\s*(?=\d)/g, "Ø ").replace(/(\d)\s*″/g, "$1″").replace(/\s{2,}/g, " ");
+}
+
+// Zeichnet eine Stichwortliste. all = offene Pendenzen früherer Wochen, bare = ohne Eingabezeile (für die Schnellnotiz)
+function listHtml(c, w, f, title, all = false, bare = false) {
+  let it = [];
+  if (all) {
+    Object.keys(S.notes)
+      .filter((k) => k.endsWith("|" + c))
+      .sort()
+      .forEach((key) => {
+        const ww = key.split("|")[0];
+        if (ww !== w)
+          getN(ww, c)[f].forEach((x, i) => {
+            if (f !== "p" || !x.d) it.push({ w: ww, i, x });
+          });
+      });
+  } else getN(w, c)[f].forEach((x, i) => it.push({ w, i, x }));
+  if (bare && !it.length) return "";
+  return `<label${bare ? "" : ' class="lt"'}>${title}${f === "p" && all ? " (" + it.length + " offen)" : ""}</label>${it.map(({ w: ww, i, x }) => `<div class="li">${f === "p" ? `<input type="checkbox" ${x.d ? "checked" : ""} data-f="ndone" data-w="${esc(ww)}" data-c="${esc(c)}" data-i="${i}" aria-label="erledigt">` : ""}${en && en.w === ww && en.c === c && en.l === f && en.i === i ? `<div class="add" style="flex:1;margin:0;flex-wrap:wrap"><textarea data-ni="1" id="nedit" rows="${Math.min(8, Math.ceil(x.t.length / 26) + 1)}" style="flex:1 1 100%;min-height:0" enterkeyhint="done">${esc(x.t)}</textarea><button class="sec" data-act="nsave" data-w="${esc(ww)}" data-c="${esc(c)}" data-l="${f}" data-i="${i}">OK</button><button class="sec" data-act="ncancel">Abbr.</button></div>` : `<span class="${x.d ? "dn" : ""}" style="cursor:pointer" data-act="nedit" data-w="${esc(ww)}" data-c="${esc(c)}" data-l="${f}" data-i="${i}">${esc(x.t)} <small class="mut">KW ${kw(ww)}</small></span>`}${en && en.w === ww && en.c === c && en.l === f && en.i === i ? "" : `<button class="x" data-act="ndel" data-w="${esc(ww)}" data-c="${esc(c)}" data-l="${f}" data-i="${i}" aria-label="Entfernen">×</button>`}</div>`).join("") || '<div class="mut">Keine Einträge.</div>'}${bare ? "" : `<div class="add"><input data-ni="1" placeholder="Diktieren oder tippen" enterkeyhint="done"><button class="sec" data-act="nadd" data-w="${esc(w)}" data-c="${esc(c)}" data-l="${f}">Hinzufügen</button></div>`}`;
+}
+
+// Schnelltasten unter der Schnellnotiz: fügen das Zeichen an der Stelle des Cursors ein. Hier ändern oder ergänzen
+const SYM = [" Ø ", " × ", " Stk. ", " m ", " mm ", " mm² ", "″ "];
+
+// Schnellnotiz: ein Eingabefeld, drei Knöpfe und darunter die notierten Punkte der Woche
+function quickNote(c, w, run) {
+  const n = getN(w, c),
+    st = run ? ' style="color:inherit;border-color:currentColor"' : "",
+    o = n.p.filter((x) => !x.d).length;
+  return `<label${run ? ' style="color:inherit"' : ""}>Notieren: ausgeführt, Material, Pendenz</label><div class="add" style="margin-top:0;flex-wrap:wrap"><input data-ni="1" style="flex:1 1 100%" placeholder="Diktieren oder tippen" enterkeyhint="done"><button class="sec qn"${st} data-act="nadd" data-w="${esc(w)}" data-c="${esc(c)}" data-l="a">+ Ausgeführt</button><button class="sec qn"${st} data-act="nadd" data-w="${esc(w)}" data-c="${esc(c)}" data-l="m">+ Material</button><button class="sec qn"${st} data-act="nadd" data-w="${esc(w)}" data-c="${esc(c)}" data-l="p">+ Pendenz</button><div class="sym">${SYM.map((x) => `<button class="sec"${st} data-act="ins" data-t="${esc(x)}">${esc(x.trim())}</button>`).join("")}</div></div>${listHtml(c, w, "a", "Ausgeführt diese Woche", false, true)}${listHtml(c, w, "m", "Material diese Woche", false, true)}${listHtml(c, w, "p", "Pendenzen diese Woche", false, true)}`;
+}
+
+// Karte «Offene Pendenzen» über alle Kunden (Tab Woche)
+function pendCard() {
+  const g = Object.create(null);
+  Object.keys(S.notes)
+    .sort()
+    .forEach((k) => {
+      const i = k.indexOf("|"),
+        w = k.slice(0, i),
+        c = k.slice(i + 1);
+      getN(w, c).p.forEach((x, j) => {
+        if (!x.d) (g[c] = g[c] || []).push({ w, j, x });
+      });
+    });
+  const cs = Object.keys(g).sort(),
+    n = cs.reduce((a, c) => a + g[c].length, 0);
+  if (!n) return "";
+  return `<details class="card" id="op" ${opOpen ? "open" : ""}><summary><b>Offene Pendenzen</b> · ${n} · alle Kunden</summary>${cs.map((c) => `<label class="pc">${esc(c)}</label>` + g[c].map(({ w, j, x }) => `<div class="li"><input type="checkbox" data-f="ndone" data-w="${esc(w)}" data-c="${esc(c)}" data-i="${j}" aria-label="erledigt"><span>${esc(x.t)} <small class="mut">KW ${kw(w)}</small></span></div>`).join("")).join("")}</details>`;
+}
+
+
+/* ==========================================================================
+   6  KUNDEN
+   ========================================================================== */
+
+// Ein Kunden-Knopf für die Auswahl im Tab «Erfassen»
+const custChip = (c) =>
+  `<button class="chip ${isInt(c) ? "int " : ""}${S.sel === c ? "on" : ""}" data-act="selc" data-c="${esc(c)}">${esc(c)}</button>`;
+
+// Sucht Kunden nach Name oder Ort, höchstens acht Treffer
+const custFind = (q) => {
+  q = q.trim().toLowerCase();
+  return q
+    ? S.customers
+        .filter((c) => c.toLowerCase().includes(q))
+        .sort(lc)
+        .slice(0, 8)
+    : [];
+};
+
+// Formular «Neuer Kunde»
+function newCust(id) {
+  const names = [...new Set(S.customers.concat(S.archived).map((c) => c.split(", ")[0]))].sort();
+  return `<datalist id="dl">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist><label>Name (Vor- und Nachname oder Firma)</label><input id="${id}_n" list="dl" autocapitalize="words" autocomplete="off" placeholder="z. B. Armin Eigenmann"><label>Ort</label><input id="${id}_o" autocapitalize="words" autocomplete="off" placeholder="z. B. Rossheusern"><details style="margin-top:6px"><summary>Adresse (selten)</summary><input id="${id}_a" autocapitalize="words" autocomplete="off" placeholder="Strasse Nr., PLZ Ort"></details><div class="mut" style="margin-top:6px">Mehrere Standorte: gleichen Namen mit anderem Ort anlegen.</div><button class="sec" style="margin-top:10px" data-act="addcust" data-id="${id}">Kunde anlegen</button>`;
+}
+
+// Benennt einen Kunden um, in allen Einträgen, Stichworten und Einstellungen
+function renameCustomer(a, b) {
+  b = b.trim();
+  if (!b || a === b) return;
+  const ex = S.customers.includes(b) || S.archived.includes(b);
+  if (ex && !confirm("«" + b + "» gibt es schon. Beide zusammenführen?")) return;
+  S.entries.forEach((e) => {
+    if (e.c === a) e.c = b;
+  });
+  const nn = {};
+  Object.keys(S.notes).forEach((k) => {
+    const i = k.indexOf("|"),
+      w = k.slice(0, i),
+      c = k.slice(i + 1),
+      n = getN(w, c),
+      k2 = w + "|" + (c === a ? b : c);
+    if (nn[k2]) {
+      nn[k2].a = nn[k2].a.concat(n.a);
+      nn[k2].m = nn[k2].m.concat(n.m);
+      nn[k2].p = nn[k2].p.concat(n.p);
+    } else nn[k2] = n;
+  });
+  S.notes = nn;
+  S.customers = [...new Set(S.customers.map((c) => (c === a ? b : c)))];
+  S.archived = S.archived.filter((c) => !S.customers.includes(c));
+  if (S.addr[a]) {
+    S.addr[b] = S.addr[b] || S.addr[a];
+    delete S.addr[a];
+  }
+  if (S.sel === a) S.sel = b;
+  if (S.running && S.running.c === a) S.running.c = b;
+  if (S.resume && S.resume.c === a) S.resume.c = b;
+  if (isInt(a) && !isInt(b)) S.intern.push(baseOf(b));
+  S.intern = S.intern.filter((x) => S.customers.concat(S.archived).some((c) => baseOf(c) === x));
+}
+
+// Alle Standorte eines Kunden («Landi, Bern», «Landi, Thun»), die in der Woche vorkommen
+function locsOf(b, w) {
+  const e6 = addDays(w, 6),
+    set = new Set(S.customers.filter((c) => baseOf(c) === b));
+  S.entries.forEach((x) => {
+    if (x.c && baseOf(x.c) === b && x.d >= w && x.d <= e6) set.add(x.c);
+  });
+  Object.keys(S.notes).forEach((k) => {
+    const i = k.indexOf("|");
+    if (k.slice(0, i) === w) {
+      const c = k.slice(i + 1),
+        n = S.notes[k];
+      if (baseOf(c) === b && n && ((n.a && n.a.length) || (n.m && n.m.length) || (n.p && n.p.length)))
+        set.add(c);
+    }
+  });
+  return [...set].sort();
+}
+
+// Kunden, die in der Woche Stichworte haben (Ausgeführt, Material oder Pendenzen), auch ohne Zeiteintrag
+const noteBases = (w) => {
+  const l = new Set();
+  Object.keys(S.notes).forEach((k) => {
+    const i = k.indexOf("|"),
+      n = S.notes[k];
+    if (k.slice(0, i) === w && n && ["a", "m", "p"].some((f) => Array.isArray(n[f]) && n[f].length)) l.add(baseOf(k.slice(i + 1)));
+  });
+  return [...l].sort(lc);
+};
+
+// Nachlieferung: Die Kundenrapporte können auf einzelne Tage beschränkt werden (pdfDays). Ohne Auswahl gilt die ganze Woche.
+// pdfIn: Tag gewählt? pdfNote: Stichwort gehört dazu, wenn es an einem gewählten Tag (oder nach der Woche) erfasst wurde.
+// pdfHas: Hat dieser Kunde in den gewählten Tagen etwas für den Rapport?
+const pdfIn = (d) => !pdfDays.length || pdfDays.includes(d);
+const pdfNote = (x, w) => !pdfDays.length || (!!x.dt && (pdfDays.includes(x.dt) || x.dt > addDays(w, 6)));
+const pdfHas = (b, w) =>
+  !pdfDays.length ||
+  S.entries.some((e) => e.d >= w && e.d <= addDays(w, 6) && pdfIn(e.d) && (b ? e.c && baseOf(e.c) === b : e.t === "L")) ||
+  Object.keys(S.notes).some((k) => {
+    const i = k.indexOf("|");
+    return (
+      k.slice(0, i) === w &&
+      baseOf(k.slice(i + 1)) === b &&
+      ["a", "m", "p"].some((f) => Array.isArray(S.notes[k][f]) && S.notes[k][f].some((x) => pdfNote(x, w)))
+    );
+  });
+
+// Kunden einer Woche in der Reihenfolge ihres ersten Eintrags (für das Wochen-PDF).
+// Kunden, die nur Stichworte und keine Zeit haben, folgen am Schluss
+const weekCustomers = (w) => {
+  const r = S.entries.filter((e) => e.d >= w && e.d <= addDays(w, 6)),
+    l = [
+      ...new Set(
+        r
+          .filter((e) => e.c)
+          .sort(srt)
+          .map((e) => baseOf(e.c)),
+      ),
+    ];
+  noteBases(w).forEach((b) => {
+    if (!l.includes(b)) l.push(b);
+  });
+  if (r.some((e) => e.t === "L")) l.push("");
+  return l;
+};
+
+
+/* ==========================================================================
+   7  BAUSTEINE DER ANZEIGE  (Eintrag, Totale, Zeitleiste, gelbe Karte)
+   ========================================================================== */
+
+// Die Felder zum Ändern eines Eintrags (Datum, Von, Bis, km, Kunde …)
+function row(e, editable = true) {
+  const label = typeName(e);
+  return `<div class="row"><div class="d">${fd(e.d)} · ${esc(e.c || "Intern")} · ${fmt(hrs(e))}${e.detail && e.t !== "Z" ? " · " + esc(e.detail) : ""}</div>${editable ? `<button class="pill" data-act="tt" data-id="${esc(e.id)}">${esc(label)}</button>` : `<span class="pill" style="display:inline-block;text-align:center">${esc(label)}</span>`}${editable ? `<input type="date" value="${esc(e.d)}" data-f="edate" data-id="${esc(e.id)}" aria-label="Datum"><input type="time" value="${esc(e.s)}" data-f="es" data-id="${esc(e.id)}" aria-label="Von"><input type="time" value="${esc(e.e)}" data-f="ee" data-id="${esc(e.id)}" aria-label="Bis">` : `<span>${esc(e.s)}–${esc(e.e)}</span><span>${fmt(hrs(e))}</span>`}${e.t === "F" ? (editable ? `<input type="number" inputmode="decimal" min="0" step="any" value="${esc(e.km || "")}" placeholder="km" data-f="ekm" data-id="${esc(e.id)}" aria-label="Kilometer">` : `<span>${e.km ? km(e.km) : ""}</span>`) : "<span></span>"}${editable ? `<button class="x" data-act="del" data-id="${esc(e.id)}" aria-label="Löschen">×</button>` : "<span></span>"}${editable && e.t === "F" ? `<label class="an"><input type="checkbox" data-f="ea" data-id="${esc(e.id)}" ${e.a ? "checked" : ""}> mit Anhänger</label>` : ""}${editable && (e.t === "Z" || e.detail || (isInt(e.c) && e.t !== "P")) ? `<input data-f="edetail" data-id="${esc(e.id)}" value="${esc(e.detail || "")}" placeholder="Beschreibung" style="grid-column:1/-1" aria-label="Beschreibung">` : ""}${editable ? `<input data-f="ear" data-id="${esc(e.id)}" autocapitalize="words" value="${esc(e.ar || "")}" placeholder="Arbeiter" style="grid-column:1/-1" aria-label="Arbeiter">` : ""}${editable && e.c ? `<select data-f="ec" data-id="${esc(e.id)}" style="grid-column:1/-1" aria-label="Kunde">${(S.customers.includes(e.c) ? S.customers : S.customers.concat([e.c])).map((c) => `<option ${c === e.c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>` : ""}</div>`;
+}
+
+// Eine Zeile in der Liste der Einträge, aufklappbar zum Ändern
+function todayEntry(e, wc) {
+  const cls =
+    e.t === "F"
+      ? "travel"
+      : e.t === "Z"
+        ? "extra"
+        : e.t === "L"
+          ? "internal"
+          : e.t === "P"
+            ? "pause"
+            : "work";
+  return `<details class="ed te" data-id="${esc(e.id)}" ${eo === e.id ? "open" : ""}><summary class="today-entry ${cls}"><span class="today-kind ${cls}">${wc && e.c ? `<span class="tk-c">${esc(e.c)}</span>` : ""}<span class="tk-t">${esc(typeName(e))}</span></span><span class="today-time">${esc(e.s)}–${esc(e.e)}${clash(e) ? " ⚠" : ""}</span><b class="today-duration">${absorbed(e) ? "–" : fmt(hrs(e))}</b>${e.t === "F" && e.km ? `<small class="mut">${km(e.km)}${e.a ? " · Anhänger" : ""}</small>` : ""}${absorbed(e) ? '<small class="mut">Zeit zählt bei der Arbeit</small>' : ""}${dsc(e) ? `<small class="mut">${esc(dsc(e))}</small>` : ""}</summary><div class="te-b">${row(e, true)}</div></details>`;
+}
+
+// Zeile mit den Totalen: Arbeit, Zusatz, Intern, Fahrt, Pause, Total, Kilometer
+function totals(es, split) {
+  const iq = (e) => split && e.t !== "P" && (isInt(e.c) || e.t === "L"),
+    cu = es.filter((e) => !iq(e));
+  let p = [
+    ["Arbeit", "A"],
+    ["Zusatz", "Z"],
+    ["Lager intern", "L"],
+    ["Fahrt", "F"],
+    ["Pause", "P"],
+  ].map(([n, t]) => [n, sum(cu, t)]);
+  if (split) p.splice(3, 0, ["Intern", es.filter(iq).reduce((a, e) => a + hrs(e), 0)]);
+  p = p.filter((x) => x[1] > 0);
+  return `<div class="tot"><div class="tt"><b>Total ${fmt(sum(es))}</b>${kmSum(es) ? `<span>${km(kmSum(es))}</span>` : ""}</div>${p.map((x) => `<div class="ts"><small>${x[0]}</small><b>${fmt(x[1])}</b></div>`).join("")}</div>`;
+}
+
+// Zeitleiste: berechnet die Balken eines Tages und findet Lücken und Überschneidungen
+function tlData(es) {
+  const iv = es
+      .map((e) => {
+        const [a, b] = sp(e);
+        return { a, b: Math.min(b, 1440), e };
+      })
+      .filter((x) => x.b > x.a)
+      .sort((x, y) => x.a - y.a),
+    gaps = [],
+    ov = [];
+  let end = null;
+  iv.forEach((x) => {
+    if (end !== null) {
+      // Lücken unter 10 Minuten werden nicht gemeldet, sie verschwinden ohnehin in der Rundung auf Viertelstunden
+      if (x.a - end >= 10) gaps.push([end, x.a]);
+      else if (x.a < end) ov.push([x.a, Math.min(end, x.b)]);
+    }
+    end = end === null ? x.b : Math.max(end, x.b);
+  });
+  return { iv, gaps, ov };
+}
+
+// Zeitleiste: Farben der Balken je Art
+const TL = {
+  A: "background:var(--ink)",
+  F: "background:var(--ink);opacity:.45",
+  Z: "background:var(--extra-tx)",
+  I: "background:var(--internal-tx)",
+  P: "background:repeating-linear-gradient(45deg,var(--mut) 0 2px,transparent 2px 6px)",
+};
+
+// Zeitleiste: welche Farbe bekommt der Eintrag?
+const tlCol = (e) =>
+  e.t === "P" ? TL.P : e.t === "F" ? TL.F : isInt(e.c) || e.t === "L" ? TL.I : e.t === "Z" ? TL.Z : TL.A;
+
+// Zeichnet die Zeitleiste. list = Tage lassen sich aufklappen (Tab Woche)
+function timeline(days, list) {
+  const D = days.map(([lab, es, tot, dt]) => ({ lab, tot, dt, ...tlData(es) })).filter((x) => x.iv.length);
+  if (!D.length) return "";
+  let lo = Math.floor(Math.min(...D.map((x) => x.iv[0].a)) / 60) * 60,
+    hi = Math.ceil(Math.max(...[].concat(...D.map((x) => x.iv.map((v) => v.b)))) / 60) * 60;
+  if (hi - lo < 240) hi = Math.min(1440, lo + 240);
+  if (hi - lo < 240) lo = hi - 240;
+  const P = (m) => (((m - lo) / (hi - lo)) * 100).toFixed(2),
+    seg = (a, b, st, cls) =>
+      `<i ${cls ? `class="${cls}" ` : ""}style="left:${P(a)}%;width:${P(b - a + lo)}%;${st || ""}"></i>`,
+    step = hi - lo > 480 ? 120 : 60,
+    ax = [];
+  for (let m = lo; m <= hi; m += step) ax.push(`<span style="left:${P(m)}%">${m / 60}</span>`);
+  return `<div class="tl"><div class="tl-ax">${ax.join("")}</div>${D.map(
+    (x) =>
+      `${list ? `<details class="tld" data-d="${esc(x.dt)}" ${dOpen === x.dt ? "open" : ""}><summary class="tl-r">` : '<div class="tl-r">'}<span class="tl-d">${x.lab}</span><div class="tl-b">${x.iv.map((v) => seg(v.a, v.b, tlCol(v.e))).join("")}${x.gaps.map((g) => seg(g[0], g[1], "", "tl-g")).join("")}${x.ov.map((g) => seg(g[0], g[1], "", "tl-o")).join("")}</div><b class="tl-t">${fmt(sum(x.tot))}</b>${
+        list
+          ? `</summary><div class="tl-e">${[...x.tot]
+              .sort(srt)
+              .map((e) => todayEntry(e, 1))
+              .join("")}</div></details>`
+          : "</div>"
+      }${
+        x.gaps.length || x.ov.length
+          ? `<div class="tl-i">${x.gaps
+              .map((g) => "Lücke " + hm(g[0]) + "–" + hm(g[1]))
+              .concat(x.ov.map((g) => "Überschneidung " + hm(g[0]) + "–" + hm(g[1])))
+              .join(" · ")}</div>`
+          : ""
+      }`,
+  ).join("")}${
+    list
+      ? `<div class="tl-l">${[
+          ["Arbeit", TL.A],
+          ["Fahrt", TL.F],
+          ["Zusatz", TL.Z],
+          ["Intern", TL.I],
+          ["Pause", TL.P],
+        ]
+          .map(([n, st]) => `<span><i style="${st}"></i>${n}</span>`)
+          .join(
+            "",
+          )}<span><i class="tl-g"></i>Lücke</span><span><i class="tl-o"></i>Überschneidung</span></div><div class="mut" style="font-size:.8rem;margin-top:6px">Tag antippen: Einträge der Reihe nach, zum Ändern.</div>`
+      : ""
+  }</div>`;
+}
+
+// Karte «Tage» im Tab «Woche»
+function dayCard(es) {
+  const d = {};
+  es.forEach((e) => (d[e.d] = d[e.d] || []).push(e));
+  const k = Object.keys(d).sort();
+  return k.length
+    ? `<div class="card"><h2>Tage</h2>${timeline(
+        k.map((x) => [fd(x), d[x], d[x], x]),
+        1,
+      )}</div>`
+    : "";
+}
+
+
+// Die gelbe Karte der laufenden Tätigkeit, steht auf jedem Tab zuoberst
+function runCard() {
+  const r = S.running;
+  if (!r) return "";
+  return `<div class="card run"><b>${esc(typeName(r))}${r.c ? " · " + esc(r.c) : ""}</b> seit ${r.d !== today() ? fd(r.d) + " " : ""}${esc(r.s)}<span id="tmr"></span>${isInt(r.c) && r.t !== "Z" ? `<label style="color:inherit">Was wird gemacht?</label><input id="rdet" value="${esc(r.detail || "")}" placeholder="Beschrieb für diesen Abschnitt" enterkeyhint="done"><button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:8px" data-act="nextseg">Nächster Abschnitt (neuer Beschrieb)</button>` : ""}${r.t === "F" ? `<label style="color:inherit">Kilometer (optional)</label><input id="rkm" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.km || "")}" placeholder="km"><label class="an" style="color:inherit;margin-top:8px"><input id="ran" type="checkbox" ${r.a ? "checked" : ""}> mit Anhänger</label><button class="stop" style="background:var(--ink);color:var(--inkx)" data-act="arrived">Angekommen: Arbeit starten</button>` : ""}${r.c && !isInt(r.c) ? (tab === "e" ? quickNote(r.c, monday(r.d), 1) : `<details id="rq" ${rqOpen ? "open" : ""} style="margin-top:6px"><summary>Notiz erfassen</summary>${quickNote(r.c, monday(r.d), 1)}</details>`) : ""}${r.c && !isInt(r.c) && (r.t === "A" || r.t === "Z") ? `<button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:10px" data-act="finish" data-c="${esc(baseOf(r.c))}">Abschluss: Rückfahrt und Rapport</button>` : ""}<button class="stop" data-act="stop">${r.t === "P" ? (S.resume ? "Pause beenden, weiter mit " + esc(typeName(S.resume)) + (S.resume.c ? " · " + esc(S.resume.c) : "") : "Pause beenden") : "Stopp"}</button></div>`;
+}
+
+
+/* ==========================================================================
+   8  TAB «ERFASSEN»
+   ========================================================================== */
+
+// Baut den Tab «Erfassen»: Kundenwahl, Knöpfe Arbeit/Fahrt/Pause, Zusatzarbeit, Schnellnotiz
+function viewEntry() {
+  const r = S.running,
+    cur = (t, d) =>
+      r && r.t === t && (t === "P" || r.c === S.sel) && (t !== "Z" || r.detail === d)
+        ? " activity-current"
+        : "";
+  const ints = S.customers.filter(isInt).sort(lc),
+    others = S.customers.filter((c) => !isInt(c)).sort(lc);
+  const chip = custChip;
+  let h = '<div class="card"><h2>Kunde</h2>';
+  if (ints.length) h += `<div class="chips">${ints.map(chip).join("")}</div>`;
+  if (others.length)
+    h += `<label>Kunde suchen</label><input id="csearch" type="search" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Name oder Ort eintippen …"><div id="cres" class="chips" style="margin-top:8px">${others.includes(S.sel) ? chip(S.sel) : ""}</div>`;
+  if (!S.customers.length) h += '<span class="mut">Noch kein Kunde.</span>';
+  h += `<details style="margin-top:8px"><summary>Neuer Kunde</summary>${newCust("q")}</details>`;
+  h += `<div class="big big3"><button class="${cur("A")}" data-act="startA" ${S.sel ? "" : "disabled"}>Arbeit</button><button class="${cur("F")}" data-act="startF" ${S.sel ? "" : "disabled"}>Fahrt</button><button class="${cur("P")}" data-act="pause">Pause</button></div>`;
+  h += `<details ${r && r.t === "Z" ? "open" : ""}><summary><b>Zusatzarbeit beim Kunden</b></summary><div class="chips extra-actions" style="margin-top:8px">${EXTRA.map((x) => `<button class="chip${cur("Z", x)}" data-act="startZ" data-detail="${esc(x)}" ${S.sel ? "" : "disabled"}>${esc(x)}</button>`).join("")}</div></details></div>`;
+  if (!r && S.sel)
+    h += `<div class="card"><b>${esc(S.sel)}</b>${quickNote(S.sel, monday(today()))}<button class="sec" style="width:100%;margin-top:10px" data-act="gonach">Zeit nachtragen für ${esc(baseOf(S.sel))}</button></div>`;
+  return h;
+}
+
+
+/* ==========================================================================
+   9  TAB «HEUTE» UND «EINTRAG NACHTRAGEN»
+   ========================================================================== */
+
+// Baut den Tab «Heute»: Total, Zeitleiste und Liste der heutigen Einträge
+function viewToday() {
+  const es = S.entries.filter((e) => e.d === today()).sort((a, b) => tm(a.s) - tm(b.s)),
+    r = S.running;
+  const ru = r && r.d === today() && r.s !== nowHM() ? [{ ...r, id: "run", e: nowHM(), km: 0 }] : [],
+    al = es.concat(ru);
+  return `<div class="card"><h2>Heute · ${fd(today())}</h2>${totals(al, 1)}${ru.length ? `<div class="mut" style="font-size:.8rem;margin-top:4px">Inklusive laufender Tätigkeit bis ${nowHM()}.</div>` : ""}${timeline([[fd(today()), al, al]])}${es.length ? `<div class="tl-e" style="margin-top:10px">${es.map((e) => todayEntry(e, 1)).join("")}</div><div class="mut" style="font-size:.8rem;margin-top:6px">Eintrag antippen zum Ändern.</div>` : '<p class="mut">Noch keine gespeicherten Einträge heute.</p>'}</div>`;
+}
+
+// Ein Kunden-Knopf im Nachtrag-Formular
+const mChip = (c, sel) =>
+  `<button class="chip ${isInt(c) ? "int " : ""}${sel === c ? "on" : ""}" data-act="msel" data-c="${esc(c)}">${esc(c)}</button>`;
+
+// Kundenwahl im Nachtrag: interne Kunden, der gewählte Kunde und die Treffer der Suche
+function mChips(sel, q) {
+  const ints = S.customers.filter(isInt).sort(lc),
+    m = custFind(q || "").filter((c) => !isInt(c)),
+    l = [...new Set(ints.concat(sel && S.customers.includes(sel) ? [sel] : [], m))];
+  return (
+    l.map((c) => mChip(c, sel)).join("") +
+    (q && q.trim() && !custFind(q).length ? '<span class="mut">Kein Kunde gefunden.</span>' : "")
+  );
+}
+
+// Nachtrag: Kunde wählen, ohne das Formular neu aufzubauen (Datum und Zeiten bleiben stehen)
+function mPick(c) {
+  $("#m_c").value = c;
+  $("#m_q").value = "";
+  $("#m_r").innerHTML = mChips(c, "");
+  mVis();
+}
+
+// Nachtrag: Kilometer, Anhänger und Beschrieb passend zu Art und Kunde ein- oder ausblenden
+function mVis() {
+  const v = $("#m_t").value,
+    c = $("#m_c").value;
+  document.querySelectorAll(".m-f").forEach((x) => (x.hidden = v !== "F"));
+  const z = $("#m_dd");
+  if (z) z.hidden = !(v === "Z" || (isInt(c) && v !== "P"));
+}
+
+// Formular «Eintrag nachtragen» (Tab Heute und Woche)
+function nachForm() {
+  const cs = S.customers
+    .filter(isInt)
+    .sort(lc)
+    .concat(S.customers.filter((c) => !isInt(c)).sort(lc));
+  const mc = mf && cs.includes(mf.c) ? mf.c : cs.includes(S.sel) ? S.sel : "",
+    dd = (mf && mf.d) || (tab === "w" ? dflt() : today());
+  return (
+    `<details class="card" id="mform" ${mOpen ? "open" : ""}><summary><b>Eintrag nachtragen</b></summary>` +
+    (mlast ? `<div class="mut" style="margin-top:6px">✓ ${esc(mlast)}</div>` : "") +
+    `<label>Kunde</label><input id="m_c" type="hidden" value="${esc(mc)}"><div id="m_r" class="chips">${mChips(mc, "")}</div><input id="m_q" type="search" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Kunde suchen: Name oder Ort …" style="margin-top:8px">` +
+    `<label>Datum</label><input id="m_d" type="date" value="${dd}" aria-label="Datum">` +
+    `<div class="two"><div><label>Von</label><input id="m_s" type="time" value="${(mf && mf.s) || ""}" aria-label="Von"></div><div><label>Bis</label><input id="m_e" type="time" data-me="1" aria-label="Bis"></div></div>` +
+    `<div class="two"><div><label>Art</label><select id="m_t" aria-label="Art"><option value="A">Arbeit</option><option value="F">Fahrt</option><option value="Z">Zusatzarbeit</option><option value="P">Pause</option></select></div><div class="m-f" hidden><label>Kilometer</label><input id="m_km" type="number" inputmode="decimal" min="0" step="any"></div></div>` +
+    `<label class="an m-f" hidden><input id="m_a" type="checkbox"> mit Anhänger</label>` +
+    `<div id="m_dd" ${isInt(mc) ? "" : "hidden"}><label>Beschrieb</label><input id="m_detail" data-me="1" enterkeyhint="done" placeholder="Was wurde gemacht?"></div>` +
+    `<button class="sec" id="mbtn" style="margin-top:10px" data-act="madd">Eintrag hinzufügen</button></details>`
+  );
+}
+
+
+/* ==========================================================================
+   10 TAB «WOCHE»
+   ========================================================================== */
+
+// Die Einträge der angezeigten Woche, sortiert und nach Kunde gruppiert
+function weekData() {
+  const end = addDays(wk, 6),
+    es = S.entries
+      .filter((e) => e.d >= wk && e.d <= end)
+      .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : tm(a.s) - tm(b.s))),
+    by = Object.create(null);
+  es.forEach((e) => {
+    const k = e.c || "Interne Arbeit";
+    (by[k] = by[k] || []).push(e);
+  });
+  return { end, es, by };
+}
+
+// Erzeugt «Rapport als Text»
+function expText(c) {
+  incRun = true;
+  DI = {};
+  try {
+    return expText0(c);
+  } finally {
+    incRun = false;
+    DI = {};
+  }
+}
+
+function expText0(c) {
+  const { end, by } = weekData(),
+    cs = c === "*" ? Object.keys(by).sort() : [c];
+  return cs
+    .filter((k) => by[k])
+    .map((k) => {
+      const l = by[k],
+        n = getN(wk, k);
+      return (
+        `${k === "Interne Arbeit" ? "Interne Arbeit" : "Kunde: " + k}\nKW ${kw(wk)} (${fd(wk)}–${fd(end)}${end.slice(0, 4)})\n` +
+        l
+          .map(
+            (e) =>
+              `${fd(e.d)} ${typeName(e)}${absorbed(e) ? " (Zeit in Arbeit enthalten)" : " " + rt(e) + " " + fmt(hrs(e))}${dsc(e) ? " – " + dsc(e) : ""}${e.t === "F" && e.km ? ", " + km(+e.km) + (e.a ? " mit Anhänger" : "") : ""}`,
+          )
+          .join("\n") +
+        `\nArbeit ${fmt(sum(l, "A"))}, Zusatzarbeit ${fmt(sum(l, "Z"))}, Lager intern ${fmt(sum(l, "L"))}, Fahrt ${fmt(sum(l, "F"))}, Pause ${fmt(sum(l, "P"))}, Total ${fmt(sum(l))}, ${km(kmSum(l))}` +
+        (n.a.length ? "\nAusgeführte Arbeiten:\n" + n.a.map((x) => "- " + x.t).join("\n") : "") +
+        (n.m.length ? "\nMaterial:\n" + n.m.map((x) => "- " + x.t).join("\n") : "") +
+        (n.p.length
+          ? "\nPendenz:\n" + n.p.map((x) => "- " + x.t + (x.d ? " (erledigt)" : "")).join("\n")
+          : "")
+      );
+    })
+    .join("\n\n");
+}
+
+// Baut den Tab «Woche»
+function viewWeek() {
+  const { end, es } = weekData();
+  let h = `<div class="nav"><button class="sec" data-act="wk" data-n="-7" aria-label="Vorwoche">‹</button><b>KW ${kw(wk)}<br><span class="mut">${fd(wk)}–${fd(end)}${end.slice(0, 4)}</span></b><button class="sec" data-act="wk" data-n="7" aria-label="Nächste Woche">›</button></div>`;
+  h += `<div class="card"><h2>Woche gesamt</h2>${totals(es, 1)}<div class="add" style="flex-wrap:wrap;margin-top:10px"><button class="sec" data-act="pdfw">Wochenübersicht als PDF</button><button class="sec" data-act="pdfa">${pdfDays.length ? "Nachlieferung Kundenrapporte" : "Alle Kundenrapporte als PDF"}</button><button class="sec" data-act="exp" data-c="*">Rapport als Text</button></div><div class="mut" style="font-size:.8rem;margin-top:6px">Wochenübersicht und Kundenrapporte sind getrennte PDFs. Ein einzelner Kunde (mit Logo und Unterschrift): unten den Kunden antippen.</div>${dayPick()}${S.running ? '<div class="mut" style="font-size:.8rem;margin-top:6px">Die laufende Tätigkeit zählt erst nach dem Stoppen zum Wochentotal.</div>' : ""}${S.worker ? "" : '<div class="mut" style="margin-top:6px">Name des Arbeiters fehlt (unter «Mehr» eintragen).</div>'}</div>`;
+  if (exp)
+    h += `<div class="card"><h2>Rapport als Text</h2><textarea id="expt" style="min-height:220px">${esc(exp)}</textarea><div class="add"><button class="sec" data-act="copy">Kopieren</button><button class="sec" data-act="expx">Schliessen</button></div></div>`;
+  h += pendCard() + dayCard(es);
+  if (!es.length) h += '<div class="card mut">Keine Einträge in dieser Woche.</div>';
+  return h + nachForm() + custCard(es);
+}
+
+// lastOut: letzte Hinfahrt zu einem Kunden, durMin: Dauer eines Eintrags in Minuten
+const lastOut = (g) =>
+    S.entries
+      .filter((e) => e.t === "F" && !e.rk && e.c && baseOf(e.c) === g)
+      .sort(srt)
+      .pop(),
+  durMin = (e) => (tm(e.e) - tm(e.s) + 1440) % 1440;
+
+// Formular «Rückfahrt eintragen»
+function backForm(g) {
+  const f = lastOut(g);
+  return (
+    `<details class="bk" style="margin-top:14px"><summary><b>Rückfahrt eintragen</b></summary><div class="mut" style="font-size:.85rem;margin-top:6px">Beendet die laufende Arbeit bei diesem Kunden und trägt die Rückfahrt ab jetzt ein. So ist der Rapport vor der Unterschrift vollständig.</div>` +
+    (f
+      ? `<button class="sec" style="width:100%;margin-top:8px" data-act="backsame" data-c="${esc(g)}">Wie Hinfahrt: ${durMin(f)} min${f.km ? " · " + km(f.km) : ""}${f.a ? " · Anhänger" : ""}</button>`
+      : "") +
+    `<div class="two"><div><label>Dauer in Minuten</label><input class="bk-m" type="number" inputmode="numeric" min="1" step="1"></div><div><label>Kilometer</label><input class="bk-k" type="number" inputmode="decimal" min="0" step="any"></div></div><label class="an" style="margin-top:8px"><input class="bk-a" type="checkbox"> mit Anhänger</label><button class="sec" style="width:100%;margin-top:8px" data-act="backadd" data-c="${esc(g)}">Rückfahrt mit diesen Werten eintragen</button></details>`
+  );
+}
+
+// Inhalt eines aufgeklappten Kunden: Stichworte, Adresse, Rückfahrt, PDF-Knopf
+function custBody(g, ge) {
+  const ls = locsOf(g, wk);
+  return (
+    ls
+      .map((c) => {
+        const es = ge.filter((e) => e.c === c);
+        return (
+          (ls.length > 1 || c !== g
+            ? `<div style="margin-top:14px"><b>${c === g ? "Ohne Ort" : "Standort " + esc(c.slice(g.length + 2))}</b></div>`
+            : "") +
+          (es.length ? totals(es) : "") +
+          listHtml(c, wk, "a", "Ausgeführte Arbeiten") +
+          listHtml(c, wk, "m", "Material") +
+          listHtml(c, wk, "p", "Pendenzen") +
+          listHtml(c, wk, "p", "Offene Pendenzen aus früheren Wochen", true) +
+          `<label>Adresse</label><input data-f="addr" data-c="${esc(c)}" autocapitalize="words" value="${esc(S.addr[c] || "")}" placeholder="Strasse Nr., PLZ Ort">`
+        );
+      })
+      .join("") +
+    (!isInt(g) && S.running && S.running.c && baseOf(S.running.c) === g ? backForm(g) : "") +
+    dayPick() +
+    `<button class="sec" style="width:100%;margin:14px 0 6px" data-act="pdfk" data-c="${esc(g)}">${pdfDays.length ? "Nachlieferung" : "Wochenrapport"} ${esc(g)} als PDF</button>`
+  );
+}
+
+// Auswahl einzelner Tage für die Kundenrapporte (Nachlieferung). Nur eine Option: ohne Auswahl enthalten die Rapporte die ganze Woche
+function dayPick() {
+  const e6 = addDays(wk, 6),
+    ds = new Set(S.entries.filter((e) => e.d >= wk && e.d <= e6).map((e) => e.d));
+  if (S.running && S.running.d >= wk && S.running.d <= e6) ds.add(S.running.d);
+  Object.keys(S.notes).forEach((k) => {
+    if (k.slice(0, 10) === wk)
+      ["a", "m", "p"].forEach((f) => (S.notes[k][f] || []).forEach((x) => x.dt && x.dt >= wk && x.dt <= e6 && ds.add(x.dt)));
+  });
+  pdfDays = pdfDays.filter((d) => d >= wk && d <= e6);
+  pdfDays.forEach((d) => ds.add(d));
+  if (!ds.size) return "";
+  const on = pdfDays.length > 0;
+  return (
+    `<div class="pd"><button class="sec pdt" data-act="pdtoggle" aria-expanded="${pdOpen}">Nur bestimmte Tage (Nachlieferung)${on ? ": " + pdfDays.map(fd).join(", ") : ""} ${pdOpen ? "▴" : "▾"}</button>` +
+    (pdOpen
+      ? `<div class="mut" style="font-size:.85rem;margin:8px 0">Normal nicht nötig: Ohne Auswahl enthalten die Kundenrapporte die ganze Woche. Nur wenn ein Teil schon abgegeben wurde, die neuen Tage antippen. Gilt für die Kundenrapporte, die Wochenübersicht bleibt immer komplett. Stichworte kommen mit, wenn sie an einem gewählten Tag erfasst wurden.</div>` +
+        `<div class="chips">${[...ds]
+          .sort()
+          .map((d) => `<button class="chip${pdfDays.includes(d) ? " on" : ""}" data-act="pdfday" data-d="${d}" aria-pressed="${pdfDays.includes(d)}">${fd(d)}</button>`)
+          .join("")}</div>` +
+        (on ? `<button class="sec" style="width:100%;margin-top:8px" data-act="pdfdayx">Ganze Woche</button>` : "")
+      : "") +
+    `</div>`
+  );
+}
+
+// Karte «Kunden dieser Woche»
+function custCard(es) {
+  const bases = new Set(es.filter((e) => e.c).map((e) => baseOf(e.c)));
+  Object.keys(S.notes).forEach((k) => {
+    const i = k.indexOf("|"),
+      n = S.notes[k];
+    if (k.slice(0, i) === wk && n && ["a", "m", "p"].some((f) => Array.isArray(n[f]) && n[f].length))
+      bases.add(baseOf(k.slice(i + 1)));
+  });
+  const rr = S.running;
+  if (rr && rr.c && rr.d >= wk && rr.d <= addDays(wk, 6)) bases.add(baseOf(rr.c));
+  const gl = [...bases].sort((x, y) => isInt(y) - isInt(x) || x.localeCompare(y)),
+    lg = es.filter((e) => e.t === "L");
+  if (!gl.length && !lg.length) return "";
+  return `<div class="card"><h2>Kunden dieser Woche</h2>${gl
+    .map((g) => {
+      const ge = es.filter((e) => e.c && baseOf(e.c) === g);
+      return `<details class="cd" data-c="${esc(g)}" ${cOpen === g ? "open" : ""}><summary class="li"><span>${esc(g)}${isInt(g) ? ' <small class="mut">intern</small>' : ""}</span><span class="mut" style="flex:0 0 auto">${kmSum(ge) ? km(kmSum(ge)) : ""}</span><b style="flex:0 0 auto">${fmt(sum(ge))}</b></summary>${cOpen === g ? '<div class="cb">' + custBody(g, ge) + "</div>" : ""}</details>`;
+    })
+    .join(
+      "",
+    )}${lg.length ? `<div class="li"><span>Lager intern</span><b>${fmt(sum(lg))}</b></div>` : ""}<div class="mut" style="font-size:.8rem;margin-top:8px">Kunde antippen: Stichworte, Adresse und Wochenrapport als PDF.</div></div>`;
+}
+
+
+/* ==========================================================================
+   11 TAB «MEHR»
+   ========================================================================== */
+
+// Karte «Speicher»: Belegung, alte Daten löschen, Kopie defekter Daten
+function storeCard() {
+  const n = used(),
+    pct = Math.min(100, (n / LIMIT) * 100),
+    ys = [...new Set(S.entries.map((e) => e.d.slice(0, 4)))].filter((y) => y < today().slice(0, 4)).sort();
+  return (
+    `<div class="card"><h2>Speicher</h2><div class="mut">${S.entries.length} Zeiteinträge · ${Math.round(n / 1000)} kB belegt, geschätzt ${pct < 1 ? "unter 1" : Math.round(pct)} % von rund ${LIMIT / 1000} kB</div><div class="bar"><i style="width:${Math.max(1, pct)}%"></i></div>` +
+    (ys.length
+      ? `<label>Alte Daten löschen</label><div class="add" style="margin-top:0"><select id="cl_y" style="min-width:0" aria-label="Bis Jahr">${ys.map((y) => `<option value="${y}">alles bis Ende ${y}</option>`).join("")}</select><button class="sec bad" data-act="clean">Löschen</button></div><div class="mut" style="font-size:.8rem;margin-top:6px">Vorher eine Sicherung erstellen. Kunden und offene Pendenzen bleiben erhalten.</div>`
+      : '<div class="mut" style="font-size:.8rem;margin-top:6px">Sobald es Einträge aus früheren Jahren gibt, lassen sie sich hier jahrweise löschen.</div>') +
+    (lsGet(DKEY)
+      ? `<label style="color:var(--bad)">Kopie der defekten Daten (${Math.round(lsGet(DKEY).length / 1000)} kB)</label><div class="add" style="margin-top:0;flex-wrap:wrap"><button class="sec sb" data-act="dshow">Als Text zeigen</button><button class="sec sb bad" data-act="ddel">Kopie löschen</button></div><div class="mut" style="font-size:.8rem;margin-top:6px">Beim Laden waren Einträge fehlerhaft. Die Kopie enthält die Daten von vorher. «Als Text zeigen» stellt sie ins Feld «Sicherungstext».</div>`
+      : "") +
+    '<div class="mut" style="font-size:.8rem;margin-top:6px">Die Anzeige ist eine Schätzung. Die wirkliche Grenze hängt vom Browser ab.</div></div>'
+  );
+}
+
+// Der Text der Datensicherung
+const backupText = () =>
+  JSON.stringify({ format: "rapport-backup-v1", savedAt: new Date().toISOString(), data: S }, null, 2);
+
+// Kopiert Text in die Zwischenablage, meldet ehrlich ob es geklappt hat
+function copyText(t, ta) {
+  const old = () => {
+    try {
+      ta.focus();
+      ta.select();
+      return document.execCommand("copy");
+    } catch (e) {
+      return false;
+    }
+  };
+  if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText)
+    return navigator.clipboard.writeText(t).then(() => true, old);
+  return Promise.resolve(old());
+}
+
+// Liest das gewählte Logo, verkleinert es und speichert es in S.logo
+function loadLogo(file) {
+  const fr = new FileReader();
+  fr.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 900 / im.width, 450 / im.height),
+        c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(im.width * k));
+      c.height = Math.max(1, Math.round(im.height * k));
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      S.logo = c.toDataURL(/jpe?g/i.test(file.type) ? "image/jpeg" : "image/png", 0.85);
+      save();
+      render();
+    };
+    im.onerror = () => alert("Das Bild konnte nicht gelesen werden.");
+    im.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+
+// Baut den Tab «Mehr»
+function viewSettings() {
+  const acts = (x, arch) =>
+    `<div class="add" style="margin-top:6px;flex-wrap:wrap">${arch ? `<button class="sec sb" data-act="unc" data-c="${esc(x)}">Reaktivieren</button>` : `<button class="sec sb" data-act="rnedit" data-c="${esc(x)}">Umbenennen</button><button class="sec sb" data-act="delc" data-c="${esc(x)}">Archivieren</button>`}<button class="sec sb bad" data-act="rmc" data-c="${esc(x)}">Löschen</button></div>`;
+  return (
+    `<div class="card"><h2>Einstellungen</h2><label>Arbeiter (erscheint auf dem Rapport)</label><input data-f="worker" autocapitalize="words" autocomplete="off" value="${esc(S.worker || "")}" placeholder="Name oder Kürzel"><label style="margin-top:14px">Interne Arbeit (eigene Firma, nicht verrechenbar)</label>${S.intern.map((x) => `<span class="cx">${esc(x)}<button class="x" data-act="intdel" data-c="${esc(x)}" aria-label="Entfernen">×</button></span>`).join("") || '<div class="mut">Noch nichts markiert.</div>'}<input data-f="intadd" list="dli" autocomplete="off" autocapitalize="words" placeholder="Name eingeben oder wählen …" style="margin-top:6px"><datalist id="dli">${[
+      ...new Set(S.customers.map(baseOf)),
+    ]
+      .filter((x) => !isInt(x))
+      .sort()
+      .map((x) => `<option value="${esc(x)}">`)
+      .join(
+        "",
+      )}</datalist><div class="mut" style="margin-top:6px">Bekommt einen Beschrieb pro Eintrag, ein eigenes Total «Intern» und steht bei der Kundenwahl zuvorderst.</div><label style="margin-top:14px">Firmenlogo für den Rapport zum Unterschreiben</label>${
+      S.logo
+        ? `<div style="display:flex;align-items:center;gap:10px"><img src="${esc(S.logo)}" alt="Logo" style="max-height:56px;max-width:60%;background:#fff;border:1px solid var(--bd);border-radius:6px;padding:4px"><button class="sec sb bad" data-act="logodel">Entfernen</button></div><label>Grösse auf dem Rapport</label><select data-f="logosz">${[
+            ["s", "Klein (18 mm hoch)"],
+            ["m", "Mittel (28 mm hoch)"],
+            ["l", "Gross (40 mm hoch)"],
+          ]
+            .map(
+              ([v, n]) => `<option value="${v}" ${(S.logoSz || "m") === v ? "selected" : ""}>${n}</option>`,
+            )
+            .join("")}</select>`
+        : ""
+    }<input type="file" data-f="logo" accept="image/*" style="margin-top:6px" aria-label="Logo wählen"><div class="mut" style="font-size:.8rem;margin-top:6px">Erscheint oben rechts auf dem Einzelausdruck eines Kunden. Das Bild wird verkleinert gespeichert.</div></div>` +
+    `<div class="card"><h2>Datensicherung</h2><p class="mut">Sichert alle Kunden, Zeiten, Stichworte und Einstellungen. Die Datei oder den Text ausserhalb des Handys aufbewahren.</p><div class="add" style="flex-wrap:wrap;margin-top:0"><button class="sec" data-act="bfile">Sicherung als Datei</button><button class="sec" data-act="backup">Sicherung als Text</button></div><label style="margin-top:14px">Wiederherstellen: Datei wählen oder Text einfügen</label><input type="file" data-f="bload" accept=".json,.txt,application/json,text/plain" aria-label="Sicherung laden"><textarea id="backuptext" style="margin-top:6px" placeholder="Sicherungstext"></textarea><button class="sec" style="margin-top:6px" data-act="restore">Sicherung einlesen</button></div>` +
+    storeCard() +
+    `<details class="card" id="kv" ${kvOpen ? "open" : ""}><summary><b>Kunden verwalten</b></summary>${S.customers.length + S.archived.length > 5 ? `<input id="kvsearch" type="search" autocomplete="off" enterkeyhint="search" value="${esc(kvq)}" placeholder="Kunde suchen …" style="margin:8px 0 2px">` : ""}${
+      [...S.customers]
+        .sort(lc)
+        .map(
+          (x) =>
+            `<div class="kv" data-n="${esc(x.toLowerCase())}"${kvHide(x)}>${rn === x ? `<div class="add" style="margin:0;flex-wrap:wrap"><input data-ni="1" id="rnin" autocapitalize="words" value="${esc(x)}" style="flex:1 1 100%;min-width:0"><button class="sec" data-act="rnsave" data-c="${esc(x)}">OK</button><button class="sec" data-act="rncancel">Abbr.</button></div>` : `<b>${esc(x)}</b>${acts(x)}<input data-f="addr" data-c="${esc(x)}" autocapitalize="words" value="${esc(S.addr[x] || "")}" placeholder="Adresse: Strasse Nr., PLZ Ort" style="margin-top:6px">`}</div>`,
+        )
+        .join("") || '<p class="mut">Keine aktiven Kunden.</p>'
+    }${
+      S.archived.length
+        ? '<label style="margin-top:14px">Archivierte Kunden</label>' +
+          [...S.archived]
+            .sort(lc)
+            .map(
+              (x) =>
+                `<div class="kv" data-n="${esc(x.toLowerCase())}"${kvHide(x)}><b>${esc(x)}</b>${acts(x, 1)}</div>`,
+            )
+            .join("")
+        : ""
+    }</details>`
+  );
+}
+
+
+/* ==========================================================================
+   12 PDF  (Wochenrapport und Wochenübersicht)
+   ========================================================================== */
+
+// PDF: Text in der Spalte «Arbeiten»
+const prLabel = (e) =>
+  e.t === "P"
+    ? "Pause (" + (hrs(e) ? fmt(hrs(e)) : "unter ¼ h") + ")"
+    : esc(typeName(e)) + (absorbed(e) ? " (Zeit in Arbeit enthalten)" : "") + (dsc(e) ? ": " + esc(dsc(e)) : "");
+
+// PDF: Zeit und Stunden einer Zeile. Eine Fahrt ohne Dauer (nur Kilometer) zeigt in beiden Spalten einen Strich
+const prTime = (e) => esc(rt(e)),
+  prHrs = (e) => (absorbed(e) ? "–" : fmt(hrs(e)));
+
+// PDF: Text in der Spalte «km»
+const prKm = (e) => (e.t === "F" && e.km ? km(e.km) + (e.a ? " (Anh.)" : "") : "");
+
+// PDF: Wochenrapport eines Kunden. single = Einzelausdruck mit Logo und Unterschriftslinien
+function sheet(b, w, single) {
+  if (!pdfHas(b, w)) return "";
+  const e6 = addDays(w, 6),
+    inW = (e) => e.d >= w && e.d <= e6,
+    all = S.entries.filter((e) => (b ? e.c && baseOf(e.c) === b : e.t === "L") && inW(e) && pdfIn(e.d)),
+    r = S.running;
+  if (single && b && r && r.c && baseOf(r.c) === b && inW(r) && pdfIn(r.d) && r.s !== nowHM())
+    all.push({
+      ...r,
+      id: "run",
+      e: nowHM(),
+      ar: S.worker || "",
+      run: 1,
+      km: r.t === "F" ? pkm(r.km) : 0,
+    });
+  all.sort(srt);
+  const nl = (c, f) => getN(w, c)[f].filter((x) => pdfNote(x, w)),
+    has = (c) => nl(c, "a").length || nl(c, "m").length || nl(c, "p").length;
+  const locs = b ? locsOf(b, w).filter((c) => all.some((e) => e.c === c) || has(c)) : [],
+    ml = locs.length > 1,
+    loc = (c) => (c === b ? "" : c.slice(b.length + 2));
+  const nm = [...new Set(all.map((e) => e.ar || S.worker).filter(Boolean))],
+    multi = nm.length > 1,
+    hk = kmSum(all) > 0,
+    d = {};
+  all.forEach((e) => (d[e.d] = d[e.d] || []).push(e));
+  const li = (a) =>
+    "<ul>" + a.map((x) => "<li>" + esc(x.t) + (x.d ? " (erledigt)" : "") + "</li>").join("") + "</ul>";
+  const grp = (f, title) => {
+    const g = locs.filter((c) => nl(c, f).length);
+    return g.length
+      ? "<h3>" +
+          title +
+          "</h3>" +
+          g
+            .map((c) => (ml && loc(c) ? "<div><b>" + esc(loc(c)) + "</b></div>" : "") + li(nl(c, f)))
+            .join("")
+      : "";
+  };
+  const orte = locs.map(loc).filter(Boolean);
+  const ttl = "Wochenrapport KW " + kw(w) + (pdfDays.length ? " (Nachlieferung)" : "");
+  let hd = `<div>${pdfDays.length ? "Nachlieferung für " + pdfDays.map(fd).join(", ") : fd(w) + "–" + fd(e6)}${e6.slice(0, 4)}</div><div class="ap">Arbeitsplatz: ${b ? esc(b) + (isInt(b) ? " (intern)" : "") : "Interne Arbeit"}</div>`;
+  if (orte.length) hd += `<div>${orte.length > 1 ? "Orte" : "Ort"}: ${esc(orte.join(", "))}</div>`;
+  locs
+    .filter((c) => S.addr[c])
+    .forEach((c) => {
+      hd += `<div>Adresse${ml && loc(c) ? " " + esc(loc(c)) : ""}: ${esc(S.addr[c])}</div>`;
+    });
+  if (nm.length) hd += `<div>Name des Arbeiters: <b>${esc(nm.join(", "))}</b></div>`;
+  const nb = 1 + (ml ? 1 : 0) + (multi ? 1 : 0);
+  const days = Object.keys(d).sort(),
+    tot = (lab, es, cls) =>
+      `<tr class="t ${cls}"><td colspan="${nb + 1}">${lab}</td>${hk ? '<td class="n">' + (kmSum(es) ? km(kmSum(es)) : "") + "</td>" : ""}<td></td><td class="n">${fmt(sum(es))}</td></tr>`;
+  const rows = days
+    .map((x) =>
+      d[x]
+        .map(
+          (e, i) =>
+            `<tr class="${i ? "" : "d1"}">${i ? "" : `<td rowspan="${d[x].length}">${fd(x)}</td>`}${ml ? "<td>" + esc(loc(e.c)) + "</td>" : ""}<td>${prLabel(e)}</td>${multi ? "<td>" + esc(e.ar || S.worker || "") + "</td>" : ""}${hk ? '<td class="n">' + prKm(e) + "</td>" : ""}<td class="z">${prTime(e)}</td><td class="n">${prHrs(e)}</td></tr>`,
+        )
+        .join("") + (days.length > 1 ? tot("Tagestotal " + fd(x), d[x], "dt") : ""),
+    )
+    .join("");
+  const table = all.length
+      ? `<h3>Zeiterfassung</h3><table><tr><th>Tag</th>${ml ? "<th>Standort</th>" : ""}<th>Arbeiten</th>${multi ? "<th>Arbeiter</th>" : ""}${hk ? '<th class="n">km</th>' : ""}<th>Zeit</th><th class="n">Std.</th></tr>${rows}${tot("Gesamt", all, "gt")}</table>`
+      : "";
+  const sg = single && b && !isInt(b),
+    sig = sg
+      ? `<div class="ft"><div class="sig"><div>Ort, Datum</div><div>Unterschrift Kunde</div><div>Unterschrift ${esc(nm[0] || S.worker || "Arbeiter")}</div></div></div>`
+      : "";
+  const body = `${single && S.logo ? `<div class="lh"><div><h1>${ttl}</h1><div class="hd">${hd}</div></div><img class="lg" src="${esc(S.logo)}" alt="" style="max-height:${LOGO_H[S.logoSz] || LOGO_H.m}mm;max-width:${(LOGO_H[S.logoSz] || LOGO_H.m) * 3}mm"></div>` : `<h1>${ttl}</h1><div class="hd">${hd}</div>`}${grp("a", "Ausgeführte Arbeiten")}${table}<div class="tail">${grp("m", "Material")}${grp("p", "Pendenzen")}${all.length ? `<p class="fn">${FN}</p>` : ""}</div>`;
+  return sg
+    ? `<section class="pg sgn"><table class="wrap"><tbody><tr><td>${body}</td></tr></tbody><tfoot><tr><td><div class="ftsp"></div></td></tr></tfoot></table>${sig}</section>`
+    : `<section class="pg"${!single && b ? ` id="pk${weekCustomers(w).indexOf(b)}"` : ""}>${body}</section>`;
+}
+
+// PDF: Farben der Zeitleiste. Feste Farben, damit der Ausdruck nicht vom hellen oder dunklen Modus abhängt
+const PTL = {
+  A: "background:#315a9b",
+  F: "background:#a9bcdc",
+  Z: "background:#4f8a6d",
+  I: "background:#8a94a3",
+  P: "background:repeating-linear-gradient(45deg,#777 0 1.5px,#fff 1.5px 5px)",
+};
+const ptlCol = (e) =>
+  e.t === "P" ? PTL.P : e.t === "F" ? PTL.F : isInt(e.c) || e.t === "L" ? PTL.I : e.t === "Z" ? PTL.Z : PTL.A;
+
+// PDF: Zeitleiste der Woche für die Wochenübersicht. d = Einträge pro Tag
+function prTimeline(d) {
+  const D = Object.keys(d)
+    .sort()
+    .map((x) => ({ lab: fd(x), dt: x, tot: d[x], ...tlData(d[x]) }))
+    .filter((x) => x.iv.length);
+  if (!D.length) return "";
+  let lo = Math.floor(Math.min(...D.map((x) => x.iv[0].a)) / 60) * 60,
+    hi = Math.ceil(Math.max(...[].concat(...D.map((x) => x.iv.map((v) => v.b)))) / 60) * 60;
+  if (hi - lo < 240) hi = Math.min(1440, lo + 240);
+  if (hi - lo < 240) lo = hi - 240;
+  const P = (m) => (((m - lo) / (hi - lo)) * 100).toFixed(2),
+    seg = (a, b, st, cls) =>
+      `<i ${cls ? `class="${cls}" ` : ""}style="left:${P(a)}%;width:${P(b - a + lo)}%;${st || ""}"></i>`,
+    ax = [];
+  for (let m = lo; m <= hi; m += 60) ax.push(`<span style="left:${P(m)}%">${m / 60}</span>`);
+  const grid = ax.map((_, i) => `<u style="left:${P(lo + i * 60)}%"></u>`).join("");
+  const any = D.some((x) => x.gaps.length || x.ov.length);
+  return `<div class="ptl"><h3>Zeitleiste</h3><div class="fn" style="font-size:8pt;margin-bottom:2px">Im PDF anklickbar: Tag in der Zeitleiste springt zum Tag in der Tabelle.</div><div class="ptl-r"><span class="ptl-d"></span><div class="ptl-ax">${ax.join("")}</div><span class="ptl-t"></span></div>${D.map(
+    (x) =>
+      `<a class="ptl-r" href="#pd${x.dt}"><span class="ptl-d">${x.lab}</span><div class="ptl-b">${grid}${x.iv.map((v) => seg(v.a, v.b, ptlCol(v.e))).join("")}${x.gaps.map((g) => seg(g[0], g[1], "", "ptl-g")).join("")}${x.ov.map((g) => seg(g[0], g[1], "", "ptl-o")).join("")}</div><b class="ptl-t">${fmt(sum(x.tot))}</b></a>${x.gaps.length || x.ov.length ? `<div class="ptl-i">${x.gaps.map((g) => {
+          const a = Math.round(g[0] / 15) * 15,
+            b = Math.round(g[1] / 15) * 15;
+          return a < b ? "Lücke " + hm(a) + "–" + hm(b) : "Lücke " + hm(g[0]) + "–" + hm(g[1]);
+        }).concat(x.ov.map((g) => "Überschneidung " + hm(g[0]) + "–" + hm(g[1]))).join(" · ")}</div>` : ""}`,
+  ).join("")}<div class="ptl-l">${[["Arbeit", PTL.A], ["Fahrt", PTL.F], ["Zusatz", PTL.Z], ["Intern", PTL.I], ["Pause", PTL.P]].map(([n, st]) => `<span><i style="${st}"></i>${n}</span>`).join("")}${any ? '<span><i class="ptl-g"></i>Lücke</span><span><i class="ptl-o"></i>Überschneidung</span>' : ""}</div></div>`;
+}
+
+// PDF: «Wochenübersicht» über alle Kunden (eigenes PDF)
+function weekSheet(w) {
+  const e6 = addDays(w, 6),
+    all = S.entries.filter((e) => e.d >= w && e.d <= e6).sort(srt),
+    d = {};
+  if (!all.length) return "";
+  all.forEach((e) => (d[e.d] = d[e.d] || []).push(e));
+  const only = noteBases(w).filter((b) => !all.some((e) => e.c && baseOf(e.c) === b));
+  const nm = [...new Set(all.map((e) => e.ar || S.worker).filter(Boolean))],
+    hk = kmSum(all) > 0,
+    cols = 5 + (hk ? 1 : 0);
+  let sh = false;
+  const tot = (lab, es) =>
+    `<tr class="t"><td colspan="3">${lab}${sum(es, "F") ? `<span class="fz">davon Fahrt ${fmt(sum(es, "F"))}</span>` : ""}</td>${hk ? '<td class="n">' + (kmSum(es) ? km(kmSum(es)) : "") + "</td>" : ""}<td></td><td class="n">${fmt(sum(es))}</td></tr>`;
+  const rows = Object.keys(d)
+    .sort()
+    .map((x) => {
+      const es = d[x];
+      let o = "";
+      for (let i = 0; i < es.length;) {
+        let j = i;
+        const c = es[i].c || "",
+          p = es[i].t === "P";
+        while (j < es.length && (es[j].c || "") === c && (es[j].t === "P") === p) j++;
+        sh = !sh;
+        for (let k = i; k < j; k++) {
+          const e = es[k];
+          o += `<tr class="${sh ? "sh" : ""}${k ? "" : " d1"}"${k ? "" : ` id="pd${x}"`}>${k ? "" : `<td rowspan="${es.length}" class="dy">${fd(x)}</td>`}${k === i ? `<td rowspan="${j - i}">${esc(c || (p ? "" : "Intern"))}</td>` : ""}<td>${prLabel(e)}</td>${hk ? '<td class="n">' + prKm(e) + "</td>" : ""}<td class="z">${prTime(e)}</td><td class="n">${p ? "" : prHrs(e)}</td></tr>`;
+        }
+        i = j;
+      }
+      return o + tot(fd(x) + " Total", es) + `<tr class="sp"><td colspan="${cols}"></td></tr>`;
+    })
+    .join("");
+  return `<section class="pg"><h1>Wochenübersicht KW ${kw(w)}</h1><div class="hd"><div>${fd(w)}–${fd(e6)}${e6.slice(0, 4)}</div>${nm.length ? "<div>Name des Arbeiters: <b>" + esc(nm.join(", ")) + "</b></div>" : ""}</div>${prTimeline(d)}<table><tr><th>Tag</th><th>Kunde</th><th>Arbeiten</th>${hk ? '<th class="n">km</th>' : ""}<th>Zeit</th><th class="n">Std.</th></tr>${rows}${tot("Woche Total", all)}</table><p class="fn">${FN} Pausen stehen ohne Stunden in der Tabelle und zählen nicht zum Total.</p>${only.length ? `<p class="fn">Nur Stichworte, ohne Zeiteintrag (siehe Kundenrapport): <b>${esc(only.join(", "))}</b></p>` : ""}</section>`;
+}
+
+// Wartet, bis das Logo geladen ist
+function imgsReady() {
+  const p = $("#print");
+  if (!p || !p.querySelectorAll) return Promise.resolve();
+  return Promise.all(
+    [...p.querySelectorAll("img")].map((i) =>
+      i.complete
+        ? 0
+        : new Promise((r) => {
+            i.onload = i.onerror = r;
+          }),
+    ),
+  );
+}
+
+// Stellt die Seiten zusammen, setzt den Dateinamen und öffnet den Druckdialog.
+// mode "ov" = nur die Wochenübersicht, "all" = die Rapporte aller Kunden hintereinander, sonst ein Kunde mit Logo und Unterschriften
+function printSheets(cs, w, mode) {
+  incRun = true;
+  DI = {};
+  let h;
+  try {
+    h = mode === "ov" ? weekSheet(w) : cs.map((c) => sheet(c, w, !mode)).join("");
+  } finally {
+    incRun = false;
+    DI = {};
+  }
+  if (!h) {
+    alert(pdfDays.length && mode !== "ov" ? "An den gewählten Tagen gibt es nichts für diesen Rapport." : "Keine Einträge in dieser Woche.");
+    return;
+  }
+  $("#print").innerHTML = h;
+  const old = document.title,
+    nm = (
+      (pdfDays.length && mode !== "ov" ? "Nachlieferung_" : "") +
+      (mode === "ov"
+        ? "Wochenuebersicht_KW" + kw(w) + "_" + w + (S.worker ? "_" + S.worker : "")
+        : mode
+          ? "Kundenrapporte_KW" + kw(w) + "_" + w + (S.worker ? "_" + S.worker : "")
+          : "Rapport_" + cs.join("_") + "_KW" + kw(w) + "_" + today())
+    )
+      .replace(/[\\/:*?"<>|]+/g, "-")
+      .replace(/\s+/g, "_");
+  document.title = nm;
+  if (window.addEventListener)
+    window.addEventListener(
+      "afterprint",
+      () => {
+        document.title = old;
+      },
+      { once: true },
+    );
+  imgsReady().then(() => setTimeout(() => window.print(), 60));
+}
+
+
+/* ==========================================================================
+   13 AUFBAU DER SEITE
+   ========================================================================== */
+
+// Zeigt 8 Sekunden lang «Rückgängig»
+function setUndo(label, fn) {
+  undo = { label, fn };
+  clearTimeout(ut);
+  ut = setTimeout(() => {
+    undo = null;
+    const u = $("#undo");
+    if (u) u.remove();
+  }, 8000);
+}
+
+// Baut die ganze Oberfläche aus S neu auf. Wird nach jeder Änderung aufgerufen
+function render() {
+  DI = {};
+  incRun = true;
+  try {
+    render0();
+  } finally {
+    incRun = false;
+    DI = {};
+  }
+}
+function render0() {
+  const us = used(),
+    names = [
+    ["e", "Erfassen"],
+    ["h", "Heute"],
+    ["w", "Woche"],
+    ["s", "Mehr"],
+  ];
+  $("#app").innerHTML =
+    `<div class="tabs">${names.map(([v, n]) => `<button class="${tab === v ? "on" : ""}" data-act="tab" data-v="${v}">${n}</button>`).join("")}</div>` +
+    updCard() +
+    (saveFail
+      ? `<div class="card" style="border-color:var(--bad);color:var(--bad)"><b>Nicht gespeichert.</b> Die letzten Änderungen sind nur in diesem Fenster vorhanden. Die Seite nicht schliessen, im Tab «Mehr» eine Sicherung erstellen und danach alte Daten löschen.</div>`
+      : "") +
+    (us > LIMIT * 0.8
+      ? `<div class="card" style="border-color:var(--bad);color:var(--bad)"><b>Speicher zu ${Math.round((us / LIMIT) * 100)} % voll.</b> Unter «Mehr» eine Sicherung erstellen und alte Daten löschen.</div>`
+      : "") +
+    runCard() +
+    (tab === "e"
+      ? welcomeCard() + viewEntry()
+      : tab === "h"
+        ? viewToday() + nachForm()
+        : tab === "w"
+          ? viewWeek()
+          : installCard() + viewSettings()) +
+    (undo
+      ? `<div id="undo" class="undo"><span>${esc(undo.label)}</span><button data-act="undo">Rückgängig</button></div>`
+      : "");
+  tick();
+  const ne = $("#nedit") || $("#rnin");
+  if (ne) {
+    ne.focus();
+    if (ne.setSelectionRange) ne.setSelectionRange(ne.value.length, ne.value.length);
+  }
+  if (mfocus) {
+    mfocus = false;
+    const x = $("#m_e");
+    if (x) x.focus();
+  }
+  if (goC) {
+    goC = false;
+    const x = $("details.cd[open]");
+    if (x && x.scrollIntoView) x.scrollIntoView();
+  }
+}
+
+// Aktualisiert die Laufzeit in der gelben Karte
+function tick() {
+  const r = S.running,
+    el = $("#tmr");
+  if (r && el) {
+    const m = runMin(r);
+    el.textContent =
+      " · " +
+      (m < 60 ? m + " min" : Math.floor(m / 60) + " h " + pad(m % 60) + " min") +
+      (m > 720 ? " ⚠ Stopp vergessen?" : "");
+  }
+}
+
+// … alle 20 Sekunden
+setInterval(tick, 20000);
+
+
+/* ==========================================================================
+   14 EREIGNISSE  (Antippen, Eingaben, Tasten)
+   ========================================================================== */
+
+// Aufklappen: es bleibt immer nur ein Feld offen, und die App merkt sich, welches
+document.addEventListener(
+  "toggle",
+  (ev) => {
+    const t = ev.target;
+    // Nur ein Feld offen: beim Aufklappen alle anderen schliessen, ausser den umgebenden und den darin liegenden
+    if (t.tagName === "DETAILS" && t.open)
+      document.querySelectorAll("#app details[open]").forEach((o) => {
+        if (o !== t && !o.contains(t) && !t.contains(o)) o.open = false;
+      });
+    if (t.classList && t.classList.contains("tld")) {
+      if (t.open) dOpen = t.dataset.d;
+      else if (dOpen === t.dataset.d) dOpen = "";
+      return;
+    }
+    if (t.id === "kv") kvOpen = t.open;
+    else if (t.id === "mform") mOpen = t.open;
+    else if (t.classList && t.classList.contains("cd")) {
+      if (t.open) {
+        cOpen = t.dataset.c;
+        // Der Inhalt eines Kunden wird erst beim Aufklappen aufgebaut (schneller bei vielen Kunden)
+        if (!t.querySelector(".cb")) render();
+      } else if (cOpen === t.dataset.c) cOpen = "";
+    } else if (t.id === "op") opOpen = t.open;
+    else if (t.id === "rq") rqOpen = t.open;
+    else if (t.classList && t.classList.contains("ed")) {
+      if (t.open) eo = t.dataset.id;
+      else if (eo === t.dataset.id) eo = "";
+    }
+  },
+  true,
+);
+
+// Antippen: jeder Knopf trägt im HTML data-act="…". Hier steht, was die Aktion tut.
+// Suchen nach: a === "name". Die wichtigsten Aktionen:
+//   tab Tab wechseln · selc Kunde wählen · startA/startF/startZ/pause Tätigkeit starten · stop Stopp
+//   arrived Angekommen · nextseg Nächster Abschnitt · finish Abschluss · backsame/backadd Rückfahrt
+//   madd Eintrag nachtragen · msel Kunde im Nachtrag · tt Arbeit↔Fahrt · del Eintrag löschen · undo Rückgängig
+//   nadd/nedit/nsave/ncancel/ndel Stichworte · addcust/rnedit/rnsave/delc/unc/rmc Kunden
+//   pdfk/pdfw/pdfa PDF (ein Kunde / Wochenübersicht / alle Kunden) · pdtoggle/pdfday/pdfdayx Tage für die Nachlieferung · exp/copy Rapport als Text · bfile/backup/restore Sicherung · clean alte Daten löschen
+//   intdel interne Arbeit · logodel Logo · dshow/ddel Kopie defekter Daten
+// Am Schluss gilt für fast alle: save() und render()
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-act]");
+  if (!b) return;
+  const a = b.dataset.act,
+    id = b.dataset.id;
+  if (a === "msel") {
+    mPick(b.dataset.c);
+    return;
+  }
+  if (a === "tab") {
+    tab = b.dataset.v;
+    exp = "";
+    en = null;
+    rn = "";
+    mlast = "";
+    mf = null;
+    mOpen = kvOpen = opOpen = false;
+    eo = dOpen = cOpen = kvq = "";
+  } else if (a === "selc") {
+    S.sel = b.dataset.c;
+  } else if (a === "gonach") {
+    tab = "h";
+    mOpen = true;
+    mf = { c: S.sel, d: today(), s: "" };
+    mlast = "";
+  } else if (a === "nextseg" && S.running) {
+    const q = S.running;
+    if (stop() !== false) S.running = { c: q.c, t: q.t, detail: "", d: today(), s: nowHM(), km: "", a: 0 };
+  } else if (a === "arrived" && S.running) {
+    S.sel = S.running.c;
+    begin("A");
+  } else if (a === "pdfk") {
+    printSheets([b.dataset.c], wk);
+    return;
+  } else if (a === "pdfw") {
+    printSheets([], wk, "ov");
+    return;
+  } else if (a === "pdfa") {
+    printSheets(weekCustomers(wk).filter((x) => pdfHas(x, wk)), wk, "all");
+    return;
+  } else if (a === "pdfday") {
+    const d = b.dataset.d,
+      i = pdfDays.indexOf(d);
+    if (i < 0) pdfDays = pdfDays.concat(d).sort();
+    else pdfDays = pdfDays.filter((x) => x !== d);
+    pdOpen = true;
+  } else if (a === "pdtoggle") {
+    pdOpen = !pdOpen;
+  } else if (a === "pdfdayx") {
+    pdfDays = [];
+    pdOpen = false;
+  } else if (a === "startF") begin("F");
+  else if (a === "startA") begin("A");
+  else if (a === "startZ") begin("Z", b.dataset.detail || "Zusatzarbeit");
+  else if (a === "addcust") {
+    const id = b.dataset.id,
+      n = cap($("#" + id + "_n").value).replace(/\s*,\s*/g, " "),
+      o = cap($("#" + id + "_o").value),
+      ad = cap($("#" + id + "_a").value);
+    if (!n) {
+      alert("Bitte einen Namen eingeben.");
+      return;
+    }
+    const c = o ? n + ", " + o : n;
+    if (!S.customers.includes(c)) {
+      S.customers.push(c);
+      S.archived = S.archived.filter((x) => x !== c);
+    }
+    if (ad) S.addr[c] = ad;
+    S.sel = c;
+  } else if (a === "pause") {
+    if (S.running && S.running.t === "P") endPause();
+    else begin("P");
+  } else if (a === "intdel") {
+    S.intern = S.intern.filter((x) => x !== b.dataset.c);
+  } else if (a === "undo") {
+    if (undo) {
+      undo.fn();
+      undo = null;
+    }
+  } else if (a === "stop") {
+    if (S.running && S.running.t === "P") endPause();
+    else {
+      stop();
+      S.resume = null;
+    }
+  } else if (a === "tt") {
+    const e = S.entries.find((x) => x.id === id);
+    if (e) {
+      if ((e.t === "F" || e.t === "A") && e.s !== e.e) {
+        e.t = e.t === "F" ? "A" : "F";
+        if (e.t === "A") {
+          e.km = 0;
+          e.a = 0;
+          delete e.rk;
+        }
+      }
+    }
+  } else if (a === "del") {
+    const i = S.entries.findIndex((x) => x.id === id);
+    if (i < 0) return;
+    const x = S.entries.splice(i, 1)[0];
+    setUndo("Eintrag gelöscht", () => S.entries.push(x));
+  } else if (a === "delc") {
+    const c = b.dataset.c;
+    if (!confirm(c + " archivieren? Alle bisherigen Rapporte bleiben erhalten.")) return;
+    S.customers = S.customers.filter((x) => x !== c);
+    if (!S.archived.includes(c)) S.archived.push(c);
+    if (S.sel === c) S.sel = "";
+  } else if (a === "unc") {
+    const c = b.dataset.c;
+    S.archived = S.archived.filter((x) => x !== c);
+    if (!S.customers.includes(c)) S.customers.push(c);
+  } else if (a === "madd") {
+    const g = (x) => $("#m_" + x),
+      d = g("d").value,
+      s = g("s").value,
+      e = g("e").value,
+      t = g("t").value,
+      c = t === "P" ? "" : g("c").value;
+    if ((!c && t !== "P") || !d || !s || !e) {
+      alert("Kunde, Datum, Von und Bis ausfüllen.");
+      return;
+    }
+    if (!spanOk(s, e)) return;
+    const n = {
+      id: Date.now() + "",
+      ar: S.worker || "",
+      d,
+      c,
+      t,
+      detail: t === "Z" || (isInt(c) && t !== "P") ? kurz(g("detail").value).trim() : "",
+      s,
+      e,
+      km: t === "F" ? pkm(g("km").value) : 0,
+      a: t === "F" && g("a").checked ? 1 : 0,
+    };
+    const k = clash(n);
+    if (
+      k &&
+      !confirm(
+        "Überschneidung mit " +
+          typeName(k) +
+          " " +
+          k.s +
+          "–" +
+          k.e +
+          (k.c ? " (" + k.c + ")" : "") +
+          ". Trotzdem speichern?",
+      )
+    )
+      return;
+    const ad = addEntry(n);
+    mOpen = true;
+    mfocus = true;
+    mf = { c: g("c").value, d, s: e };
+    mlast =
+      fd(d) +
+      " " +
+      s +
+      "–" +
+      e +
+      " " +
+      (c ? c + " · " : "") +
+      typeName(n) +
+      (dsc(n) ? " · " + dsc(n) : "") +
+      " hinzugefügt" +
+      (ad.note ? " (" + ad.note + ")" : "");
+  } else if (a === "clean") {
+    const y = $("#cl_y").value,
+      lim = y + "-12-31",
+      n = S.entries.filter((e) => e.d <= lim).length;
+    if (
+      !y ||
+      !confirm(
+        "Alle " +
+          n +
+          " Zeiteinträge und Stichworte bis Ende " +
+          y +
+          " löschen?\nVorher eine Sicherung erstellen. Offene Pendenzen bleiben erhalten.",
+      )
+    )
+      return;
+    const snap = JSON.stringify(S);
+    S.entries = S.entries.filter((e) => e.d > lim);
+    Object.keys(S.notes).forEach((k) => {
+      const w = k.slice(0, k.indexOf("|"));
+      if (addDays(w, 6) <= lim) {
+        const c = k.slice(k.indexOf("|") + 1),
+          o = getN(w, c).p.filter((x) => !x.d);
+        if (o.length) S.notes[k] = { a: [], m: [], p: o };
+        else delete S.notes[k];
+      }
+    });
+    setUndo("Alte Daten gelöscht", () => {
+      S = norm(JSON.parse(snap), 1);
+    });
+  } else if (a === "install") {
+    if (instEv) {
+      instEv.prompt();
+      instEv.userChoice.then(
+        () => {
+          instEv = null;
+          render();
+        },
+        () => {},
+      );
+    }
+  } else if (a === "updnow") {
+    if (swWait) {
+      swUser = true;
+      swWait.postMessage("skip");
+    }
+  } else if (a === "finish") {
+    tab = "w";
+    wk = monday(today());
+    cOpen = b.dataset.c;
+    exp = "";
+    pdfDays = [];
+    goC = true;
+  } else if (a === "backsame" || a === "backadd") {
+    const g = b.dataset.c;
+    let m, k, an;
+    if (a === "backsame") {
+      const f = lastOut(g);
+      if (!f) return;
+      m = durMin(f);
+      k = +f.km || 0;
+      an = f.a ? 1 : 0;
+    } else {
+      const q = b.closest(".bk");
+      m = parseInt(q.querySelector(".bk-m").value) || 0;
+      k = pkm(q.querySelector(".bk-k").value);
+      an = q.querySelector(".bk-a").checked ? 1 : 0;
+    }
+    if (m < 1 || m >= 1440) {
+      alert("Bitte die Dauer der Rückfahrt in Minuten eintragen.");
+      return;
+    }
+    if (
+      S.entries.some((e) => e.rk && e.d === today() && e.c && baseOf(e.c) === g) &&
+      !confirm("Für heute ist bei diesem Kunden schon eine Rückfahrt eingetragen. Noch eine eintragen?")
+    )
+      return;
+    const r = S.running;
+    let c;
+    if (r && r.c && baseOf(r.c) === g) {
+      c = r.c;
+      if (stop() === false) return;
+      S.resume = null;
+    } else {
+      const l = S.entries
+        .filter((e) => e.c && baseOf(e.c) === g)
+        .sort(srt)
+        .pop();
+      c = l ? l.c : S.customers.find((x) => baseOf(x) === g) || g;
+    }
+    const s0 = nowHM(),
+      nid = Date.now() + "r",
+      ad = addEntry({
+      id: nid,
+      d: today(),
+      c,
+      t: "F",
+      detail: "",
+      s: s0,
+      e: hm(tm(s0) + m),
+      km: k,
+      a: an,
+      ar: S.worker || "",
+      rk: 1,
+    });
+    setUndo("Rückfahrt " + s0 + "–" + hm(tm(s0) + m) + " eingetragen" + (ad.short ? " (" + ad.short + ")" : ""), ad.undo);
+  } else if (a === "rmc") {
+    const c = b.dataset.c,
+      n = S.entries.filter((e) => e.c === c).length;
+    if (
+      !confirm(
+        "«" +
+          c +
+          "» endgültig löschen?" +
+          (n ? "\n" + n + " Zeiteinträge und alle Stichworte dieses Kunden werden mitgelöscht." : ""),
+      )
+    )
+      return;
+    const snap = JSON.stringify(S);
+    S.customers = S.customers.filter((x) => x !== c);
+    S.archived = S.archived.filter((x) => x !== c);
+    S.entries = S.entries.filter((e) => e.c !== c);
+    Object.keys(S.notes).forEach((k) => {
+      if (k.slice(k.indexOf("|") + 1) === c) delete S.notes[k];
+    });
+    delete S.addr[c];
+    if (S.sel === c) S.sel = "";
+    if (S.running && S.running.c === c) S.running = null;
+    if (S.resume && S.resume.c === c) S.resume = null;
+    S.intern = S.intern.filter((x) => S.customers.concat(S.archived).some((y) => baseOf(y) === x));
+    setUndo("Kunde gelöscht", () => {
+      S = norm(JSON.parse(snap), 1);
+    });
+  } else if (a === "wk") {
+    wk = addDays(wk, +b.dataset.n);
+    exp = "";
+    pdfDays = [];
+    pdOpen = false;
+  } else if (a === "exp") {
+    exp = expText(b.dataset.c);
+  } else if (a === "expx") {
+    exp = "";
+  } else if (a === "ins") {
+    const inp = b.closest(".add").querySelector("input,textarea"),
+      p = inp.selectionStart != null ? inp.selectionStart : inp.value.length,
+      q = inp.selectionEnd != null ? inp.selectionEnd : p;
+    let x = b.dataset.t;
+    if (/\s$/.test(inp.value.slice(0, p)) || !p) x = x.replace(/^\s+/, "");
+    inp.value = inp.value.slice(0, p) + x + inp.value.slice(q);
+    inp.focus();
+    inp.setSelectionRange(p + x.length, p + x.length);
+    return;
+  } else if (a === "nadd") {
+    const inp = b.closest(".add").querySelector("input");
+    if (inp.value.trim()) addItems(b.dataset.w, b.dataset.c, b.dataset.l, inp.value);
+  } else if (a === "ndel") {
+    en = null;
+    const l = getN(b.dataset.w, b.dataset.c)[b.dataset.l],
+      i = +b.dataset.i,
+      x = l.splice(i, 1)[0];
+    setUndo("Notiz gelöscht", () => l.splice(i, 0, x));
+  } else if (a === "nedit") {
+    en = { w: b.dataset.w, c: b.dataset.c, l: b.dataset.l, i: +b.dataset.i };
+  } else if (a === "nsave") {
+    const v = b.closest(".add").querySelector("input,textarea").value.replace(/\s+/g, " ").trim();
+    if (v) getN(b.dataset.w, b.dataset.c)[b.dataset.l][+b.dataset.i].t = v;
+    en = null;
+  } else if (a === "ncancel") {
+    en = null;
+  } else if (a === "rnedit") {
+    rn = b.dataset.c;
+    kvOpen = true;
+  } else if (a === "rnsave") {
+    renameCustomer(b.dataset.c, cap(b.closest(".add").querySelector("input").value));
+    rn = "";
+  } else if (a === "rncancel") {
+    rn = "";
+  } else if (a === "copy") {
+    const t = $("#expt");
+    copyText(t.value, t).then((ok) => {
+      b.textContent = ok ? "Kopiert" : "Bitte von Hand kopieren";
+    });
+    return;
+  } else if (a === "backup") {
+    const ta = $("#backuptext");
+    ta.value = backupText();
+    copyText(ta.value, ta).then((ok) => {
+      b.textContent = ok ? "Erstellt und kopiert" : "Erstellt, Text unten von Hand kopieren";
+    });
+    return;
+  } else if (a === "bfile") {
+    const u = URL.createObjectURL(new Blob([backupText()], { type: "application/json" })),
+      l = document.createElement("a");
+    l.href = u;
+    l.download = "Rapport-Sicherung_" + today() + ".json";
+    document.body.appendChild(l);
+    l.click();
+    l.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 5000);
+    b.textContent = "Datei gespeichert";
+    return;
+  } else if (a === "logodel") {
+    S.logo = "";
+  } else if (a === "dshow") {
+    const ta = $("#backuptext");
+    ta.value = lsGet(DKEY) || "";
+    if (ta.scrollIntoView) ta.scrollIntoView();
+    return;
+  } else if (a === "ddel") {
+    if (!confirm("Kopie der defekten Daten endgültig löschen?")) return;
+    try {
+      localStorage.removeItem(DKEY);
+    } catch (e) {}
+  } else if (a === "restore") {
+    let data;
+    try {
+      const parsed = JSON.parse($("#backuptext").value.trim());
+      data = (parsed && parsed.data) || parsed;
+      if (
+        !data ||
+        !Array.isArray(data.customers) ||
+        !Array.isArray(data.entries) ||
+        !data.notes ||
+        typeof data.notes !== "object"
+      )
+        throw Error("Ungültige Sicherung");
+    } catch (e) {
+      alert("Sicherung konnte nicht gelesen werden. Bitte den vollständigen Sicherungstext einfügen.");
+      return;
+    }
+    const nw = norm(data),
+      nb = normBad,
+      run = S.running;
+    if (!nw.entries.length && (nb || !nw.customers.length)) {
+      alert(
+        "Die Sicherung enthält keine lesbaren Daten und wurde nicht übernommen." +
+          (nb ? "\n" + badTxt(nb) + " darin." : ""),
+      );
+      return;
+    }
+    if (
+      !confirm(
+        "Die Sicherung enthält " +
+          nw.customers.length +
+          " Kunden und " +
+          nw.entries.length +
+          " Zeiteinträge." +
+          (nb ? "\n" + badTxt(nb) + (nb === 1 ? " wird" : " werden") + " ausgelassen." : "") +
+          (run ? "\nDie laufende Tätigkeit wird dabei verworfen, vorher stoppen." : "") +
+          "\n\nAlle aktuellen Daten durch die Sicherung ersetzen?",
+      )
+    )
+      return;
+    const old = S;
+    S = nw;
+    try {
+      render();
+    } catch (e) {
+      S = old;
+      render();
+      alert(
+        "Die Sicherung enthält fehlerhafte Daten und wurde nicht übernommen. Die bisherigen Daten sind unverändert.",
+      );
+      return;
+    }
+    save();
+    alert(
+      "Sicherung wurde eingelesen." +
+        (data.running ? "\nEine laufende Tätigkeit aus der Sicherung wird nicht übernommen." : ""),
+    );
+    return;
+  }
+  save();
+  render();
+});
+
+// Eingaben: jedes Feld trägt data-f="…". Wird ein Wert geändert, landet er hier in S
+document.addEventListener("change", (ev) => {
+  // Beschrieb der laufenden internen Arbeit: beim Verlassen des Feldes kürzen (Ø, ×, Stk., m …)
+  if (ev.target.id === "rdet" && S.running) {
+    ev.target.value = S.running.detail = kurz(ev.target.value).trim();
+    save();
+    return;
+  }
+  if (ev.target.dataset.f === "logosz") {
+    S.logoSz = ev.target.value;
+    save();
+    render();
+    return;
+  }
+  if (ev.target.dataset.f === "logo") {
+    if (ev.target.files && ev.target.files[0]) loadLogo(ev.target.files[0]);
+    return;
+  }
+  if (ev.target.dataset.f === "bload") {
+    const f = ev.target.files && ev.target.files[0];
+    if (f) {
+      const fr = new FileReader();
+      fr.onload = () => {
+        $("#backuptext").value = fr.result;
+      };
+      fr.readAsText(f);
+    }
+    return;
+  }
+  if (ev.target.id === "m_t") {
+    mVis();
+    return;
+  }
+  const t = ev.target,
+    f = t.dataset.f;
+  if (!f) return;
+  if (f === "ndone") {
+    const x = getN(t.dataset.w, t.dataset.c).p[+t.dataset.i];
+    x.d = t.checked ? 1 : 0;
+    if (x.d)
+      setUndo("Pendenz erledigt", () => {
+        x.d = 0;
+      });
+    save();
+    render();
+    return;
+  }
+  if (f === "worker") {
+    S.worker = cap(t.value);
+    save();
+    render();
+    return;
+  }
+  if (f === "addr") {
+    S.addr[t.dataset.c] = cap(t.value);
+    if (!S.addr[t.dataset.c]) delete S.addr[t.dataset.c];
+    save();
+    render();
+    return;
+  }
+  if (f === "intadd") {
+    const v = t.value.trim();
+    if (v) {
+      const all = [...new Set(S.customers.concat(S.archived).map(baseOf))],
+        m = all.find((x) => x.toLowerCase() === baseOf(v).toLowerCase()) || baseOf(cap(v));
+      if (!all.includes(m)) S.customers.push(m);
+      if (!S.intern.includes(m)) S.intern.push(m);
+    }
+    save();
+    render();
+    return;
+  }
+  const e = S.entries.find((x) => x.id === t.dataset.id);
+  if (!e) return;
+  if (["edate", "es", "ee"].includes(f) && t.value) {
+    const n = { ...e };
+    if (f === "edate") n.d = t.value;
+    if (f === "es") n.s = t.value;
+    if (f === "ee") n.e = t.value;
+    if (!(e.s === e.e && n.s === n.e) && !spanOk(n.s, n.e)) {
+      render();
+      return;
+    }
+    const k = clash(n);
+    if (
+      k &&
+      !confirm(
+        "Überschneidung mit " +
+          typeName(k) +
+          " " +
+          k.s +
+          "–" +
+          k.e +
+          (k.c ? " (" + k.c + ")" : "") +
+          ". Trotzdem speichern?",
+      )
+    ) {
+      render();
+      return;
+    }
+    e.d = n.d;
+    e.s = n.s;
+    e.e = n.e;
+  }
+  if (f === "edetail") e.detail = t.value.trim();
+  if (f === "ear") e.ar = cap(t.value);
+  if (f === "ec" && t.value) e.c = t.value;
+  if (f === "ekm") e.km = pkm(t.value);
+  if (f === "ea") e.a = t.checked ? 1 : 0;
+  save();
+  render();
+});
+
+// Enter-Taste in den Such- und Eingabefeldern
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && ev.target.id === "m_q") {
+    ev.preventDefault();
+    const m = custFind(ev.target.value);
+    if (m.length) mPick(m[0]);
+    return;
+  }
+  if (ev.key === "Enter" && ev.target.id === "csearch") {
+    ev.preventDefault();
+    const m = custFind(ev.target.value);
+    if (m.length) {
+      S.sel = m[0];
+      save();
+      render();
+    }
+    return;
+  }
+  if (ev.key === "Enter" && ev.target.dataset && ev.target.dataset.me) {
+    ev.preventDefault();
+    const x = $("#mbtn");
+    if (x) x.click();
+    return;
+  }
+  if (ev.key === "Enter" && ev.target.dataset && ev.target.dataset.ni) {
+    ev.preventDefault();
+    ev.target.closest(".add").querySelector("button").click();
+  }
+});
+
+// Tippen: Suchfelder filtern sofort, Felder der gelben Karte speichern laufend
+document.addEventListener("input", (ev) => {
+  if (ev.target.id === "m_q") {
+    $("#m_r").innerHTML = mChips($("#m_c").value, ev.target.value);
+    return;
+  }
+  if (ev.target.id === "kvsearch") {
+    kvq = ev.target.value.trim().toLowerCase();
+    document.querySelectorAll("#kv .kv").forEach((x) => {
+      x.hidden = !!kvq && !x.dataset.n.includes(kvq);
+    });
+    return;
+  }
+  if (ev.target.id === "csearch") {
+    const m = custFind(ev.target.value),
+      r = $("#cres");
+    if (r)
+      r.innerHTML =
+        m.map(custChip).join("") ||
+        (ev.target.value.trim()
+          ? '<span class="mut">Kein Kunde gefunden.</span>'
+          : S.sel && !isInt(S.sel)
+            ? custChip(S.sel)
+            : "");
+    return;
+  }
+  if (ev.target.id === "rdet" && S.running) {
+    S.running.detail = ev.target.value;
+    save();
+  }
+  if (ev.target.id === "rkm" && S.running) {
+    S.running.km = ev.target.value;
+    save();
+  }
+  if (ev.target.id === "ran" && S.running) {
+    S.running.a = ev.target.checked ? 1 : 0;
+    save();
+  }
+});
+
+
+/* ==========================================================================
+   15 START
+   ========================================================================== */
+
+// Mehrere Tabs: Hat ein anderer Tab gespeichert, die Daten neu aus dem Speicher lesen.
+// Ohne das würde dieser Tab beim nächsten Speichern mit seinem alten Stand die neuen Daten überschreiben
+function syncFromStore() {
+  if (saveFail) return;
+  let r = null;
+  try {
+    r = localStorage.getItem(KEY);
+  } catch (e) {}
+  if (!r || r === JSON.stringify(S)) return;
+  try {
+    S = norm(JSON.parse(r), 1);
+  } catch (e) {
+    return;
+  }
+  en = null;
+  rn = "";
+  undo = null;
+  render();
+}
+if (window.addEventListener)
+  window.addEventListener("storage", (ev) => {
+    if (ev.key === KEY || ev.key === null) syncFromStore();
+  });
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) syncFromStore();
+});
+
+// Schnelltasten: Antippen nimmt dem Eingabefeld den Fokus nicht weg, die Tastatur bleibt offen
+document.addEventListener("pointerdown", (ev) => {
+  if (ev.target.closest && ev.target.closest('[data-act="ins"]')) ev.preventDefault();
+});
+
+/* ==========================================================================
+   APP-BETRIEB: auf dem Handy installieren, offline starten, neue Versionen übernehmen
+   (nur wenn die Seite über https geöffnet wird; als lokale Datei bleibt alles wie bisher)
+   ========================================================================== */
+let instEv = null,
+  swWait = null,
+  swUser = false;
+const isWeb = () => location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1",
+  isStandalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true,
+  isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+// Hinweis «Neue Version verfügbar»: die Daten bleiben erhalten, die laufende Tätigkeit läuft weiter
+function updCard() {
+  return swWait
+    ? '<div class="card" style="border-color:var(--ink)"><b>Neue Version verfügbar.</b><div class="mut" style="margin:4px 0 8px">Deine Daten bleiben erhalten. Eine laufende Tätigkeit läuft weiter.</div><button style="width:100%" data-act="updnow">Jetzt aktualisieren</button></div>'
+    : "";
+}
+
+// Karte unter «Mehr»: Anleitung zum Installieren, solange die App noch im Browser läuft
+function installCard() {
+  if (!isWeb() || isStandalone()) return "";
+  const how = instEv
+    ? '<button style="width:100%" data-act="install">App installieren</button>'
+    : isIos()
+      ? "Im Safari unten auf das Teilen-Symbol (Quadrat mit Pfeil nach oben) tippen und «Zum Home-Bildschirm» wählen. Danach die App vom Home-Bildschirm öffnen. Die installierte App hat einen eigenen Speicher: Daten, die du vorher im Browser erfasst hast, bitte unter «Mehr» sichern und in der installierten App wieder einlesen."
+      : "Im Chrome oben rechts auf ⋮ tippen und «App installieren» oder «Zum Startbildschirm» wählen.";
+  return `<div class="card"><h2>Als App auf dem Handy</h2><div class="mut" style="margin-bottom:8px">So startet Rapport wie eine normale App ohne Adressleiste, auch ohne Empfang, und der Speicher bleibt dauerhaft erhalten.</div><div>${how}</div></div>`;
+}
+
+// Erster Start: kurze Anleitung, verschwindet sobald ein Name, ein Kunde oder ein Eintrag da ist
+function welcomeCard() {
+  if (S.worker || S.customers.length || S.archived.length || S.entries.length) return "";
+  return '<div class="card"><h2>Willkommen bei Rapport</h2><ol style="margin:0;padding-left:20px;line-height:1.55"><li>Unter «Mehr» deinen Namen eintragen. Er erscheint auf dem Rapport.</li><li>Hier unten «Neuer Kunde» antippen und den Kunden anlegen.</li><li>Kunde wählen, dann <b>Arbeit</b>, <b>Fahrt</b> oder <b>Pause</b> antippen. Die Zeit läuft von selbst, mit «Stopp» endet sie.</li><li>Notizen kannst du mit dem Mikrofon der Tastatur diktieren.</li><li>Unter «Woche» entsteht der Wochenrapport als PDF.</li></ol><div class="mut" style="margin-top:8px">Alle Daten bleiben nur auf diesem Handy. Unter «Mehr» regelmässig eine Sicherung machen.</div></div>';
+}
+
+window.addEventListener("beforeinstallprompt", (ev) => {
+  ev.preventDefault();
+  instEv = ev;
+  if (tab === "s") render();
+});
+window.addEventListener("appinstalled", () => {
+  instEv = null;
+  if (tab === "s") render();
+});
+if (isStandalone() && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ("serviceWorker" in navigator && isWeb()) {
+  navigator.serviceWorker
+    .register("sw.js")
+    .then((reg) => {
+      const found = (w) => {
+        if (!w || !navigator.serviceWorker.controller) return;
+        swWait = w;
+        // Nicht mitten in einer Eingabe neu zeichnen: der Hinweis erscheint dann beim nächsten Aufbau
+        if (!(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) render();
+      };
+      found(reg.waiting);
+      reg.addEventListener("updatefound", () => {
+        const w = reg.installing;
+        if (w)
+          w.addEventListener("statechange", () => {
+            if (w.state === "installed") found(w);
+          });
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) reg.update().catch(() => {});
+      });
+    })
+    .catch(() => {});
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (swUser) location.reload();
+  });
+}
+
+// Start: Oberfläche zum ersten Mal aufbauen. Scheitert das, die Rohdaten zum Kopieren zeigen
+try {
+  render();
+} catch (e) {
+  $("#app").innerHTML =
+    '<div class="card" style="border-color:var(--bad)"><b>Die gespeicherten Daten lassen sich nicht anzeigen.</b><p class="mut">Den Text unten kopieren und aufbewahren. Er enthält alle Daten.</p><textarea style="min-height:220px">' +
+    esc(lsGet(KEY) || "") +
+    "</textarea></div>";
+}
+</script>
+</body>
+</html>
