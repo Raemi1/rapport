@@ -119,8 +119,6 @@ h2 {
   font-weight: 700;
 }
 .tabs {
-  display: flex;
-  gap: 6px;
   position: sticky;
   top: 0;
   z-index: 20;
@@ -129,16 +127,25 @@ h2 {
   background: var(--bg);
   box-shadow: 0 1px 0 var(--bd);
 }
+/* Die vier Tabs sitzen in einer Leiste (.seg); der aktive ist gefüllt */
+.tabs .seg {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+}
 .tabs button {
   flex: 1;
-  padding: 11px 0;
-  border: 1.5px solid var(--ink);
+  padding: 9px 0;
+  border: 0;
   background: transparent;
   color: var(--ink);
   font: inherit;
   font-size: 0.94rem;
-  font-weight: 600;
-  border-radius: 8px;
+  font-weight: 700;
+  border-radius: 9px;
 }
 .tabs button.on {
   background: var(--ink);
@@ -180,6 +187,35 @@ h2 {
 }
 .pd .pdt {
   width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 8px 0 2px;
+}
+/* PDF-Knöpfe im Tab «Woche»: Hauptknopf gefüllt, darunter zwei halbe */
+.pdfbtns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.pdfbtns .add {
+  margin-top: 0;
+}
+.pdfbtns .add button {
+  flex: 1;
+  white-space: normal;
+  padding: 10px 6px;
+}
+button.pri {
+  width: 100%;
+  padding: 13px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--inkx);
+  font: inherit;
+  font-weight: 700;
 }
 .pd .chips {
   margin-top: 4px;
@@ -243,10 +279,11 @@ button.stop {
 .chips .chip:disabled {
   opacity: 0.45;
 }
+/* Die drei grossen Knöpfe: Arbeit gefüllt (häufigste Aktion), Fahrt und Pause mit Rand */
 button[data-act="startA"] {
-  background: var(--card);
-  color: var(--tx);
-  border: 1.5px solid var(--bd);
+  background: var(--ink);
+  color: var(--inkx);
+  border: 1.5px solid var(--ink);
 }
 .activity-current {
   outline: 3px solid var(--ink);
@@ -270,12 +307,12 @@ button[data-act="startZ"].activity-current {
 .big button[data-act="startF"] {
   background: var(--travel);
   color: var(--ink);
-  border: 1px solid var(--bd);
+  border: 1.5px solid var(--travel-bar);
 }
 button[data-act="pause"] {
-  background: var(--pause);
+  background: var(--card);
   color: var(--tx);
-  border-color: transparent;
+  border: 1.5px solid var(--bd);
 }
 button[data-act="startZ"] {
   background: var(--extra);
@@ -565,6 +602,29 @@ input[type="checkbox"] {
 .run details > summary {
   font-weight: 700;
 }
+/* Die drei Knöpfe in der gelben Karte: alle mit Rand, nur die laufende Tätigkeit ist gefüllt */
+.run .nx .big {
+  margin: 10px 0 4px;
+}
+.run .nx .big button,
+.run .nx .big button[data-act="startF"],
+.run .nx .big button[data-act="pause"] {
+  padding: 14px 0;
+  border: 1.5px solid var(--runx);
+  background: transparent;
+  color: var(--runx);
+}
+.run .nx .big button.activity-current,
+.run .nx .big button[data-act="startF"].activity-current {
+  background: var(--runx);
+  color: var(--run);
+  border-color: var(--runx);
+  outline-color: var(--runx);
+  box-shadow: 0 0 0 2px var(--run);
+}
+.run .nx .big button:disabled {
+  opacity: 0.4;
+}
 /* Woche: Titel der Listen (Ausgeführte Arbeiten, Material, Pendenzen) und Kundenname bei den Pendenzen */
 label.lt {
   margin: 16px 0 4px;
@@ -832,7 +892,7 @@ details > summary {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 10px;
-  margin-top: 10px;
+  margin: 2px 0 8px;
   font-size: 0.75rem;
   color: var(--mut);
 }
@@ -1120,7 +1180,7 @@ details > summary {
 </style>
 </head>
 <body>
-<h1>Rapport <small class="mut" style="font-weight:400">v50</small></h1>
+<h1>Rapport <small class="mut" style="font-weight:400">v52</small></h1>
 <div id="app"></div><div id="print"></div>
 <script>
 /* ==========================================================================
@@ -2207,7 +2267,18 @@ function timeline(days, list) {
     step = hi - lo > 480 ? 120 : 60,
     ax = [];
   for (let m = lo; m <= hi; m += step) ax.push(`<span style="left:${P(m)}%">${m / 60}</span>`);
-  return `<div class="tl"><div class="tl-ax">${ax.join("")}</div>${D.map(
+  const leg = list
+    ? `<div class="tl-l">${[
+        ["Arbeit", TL.A],
+        ["Fahrt", TL.F],
+        ["Zusatz", TL.Z],
+        ["Intern", TL.I],
+        ["Pause", TL.P],
+      ]
+        .map(([n, st]) => `<span><i style="${st}"></i>${n}</span>`)
+        .join("")}<span><i class="tl-g"></i>Lücke</span><span><i class="tl-o"></i>Überschneidung</span></div>`
+    : "";
+  return `<div class="tl">${leg}<div class="tl-ax">${ax.join("")}</div>${D.map(
     (x) =>
       `${list ? `<details class="tld" data-d="${esc(x.dt)}" ${dOpen === x.dt ? "open" : ""}><summary class="tl-r">` : '<div class="tl-r">'}<span class="tl-d">${x.lab}</span><div class="tl-b">${x.iv.map((v) => seg(v.a, v.b, tlCol(v.e))).join("")}${x.gaps.map((g) => seg(g[0], g[1], "", "tl-g")).join("")}${x.ov.map((g) => seg(g[0], g[1], "", "tl-o")).join("")}</div><b class="tl-t">${fmt(sum(x.tot))}</b>${
         list
@@ -2226,17 +2297,7 @@ function timeline(days, list) {
       }`,
   ).join("")}${
     list
-      ? `<div class="tl-l">${[
-          ["Arbeit", TL.A],
-          ["Fahrt", TL.F],
-          ["Zusatz", TL.Z],
-          ["Intern", TL.I],
-          ["Pause", TL.P],
-        ]
-          .map(([n, st]) => `<span><i style="${st}"></i>${n}</span>`)
-          .join(
-            "",
-          )}<span><i class="tl-g"></i>Lücke</span><span><i class="tl-o"></i>Überschneidung</span></div><div class="mut" style="font-size:.8rem;margin-top:6px">Tag antippen: Einträge der Reihe nach, zum Ändern.</div>`
+      ? `<div class="mut" style="font-size:.8rem;margin-top:6px">Tag antippen: Einträge der Reihe nach, zum Ändern.</div>`
       : ""
   }</div>`;
 }
@@ -2259,7 +2320,12 @@ function dayCard(es) {
 function runCard() {
   const r = S.running;
   if (!r) return "";
-  return `<div class="card run"><b>${esc(typeName(r))}${r.c ? " · " + esc(r.c) : ""}</b> seit ${r.d !== today() ? fd(r.d) + " " : ""}${esc(r.s)}<span id="tmr"></span>${isInt(r.c) && r.t !== "Z" ? `<label style="color:inherit">Was wird gemacht?</label><input id="rdet" value="${esc(r.detail || "")}" placeholder="Beschrieb für diesen Abschnitt" enterkeyhint="done"><button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:8px" data-act="nextseg">Nächster Abschnitt (neuer Beschrieb)</button>` : ""}${r.t === "F" ? `<label style="color:inherit">Kilometer (optional)</label><input id="rkm" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.km || "")}" placeholder="km"><label class="an" style="color:inherit;margin-top:8px"><input id="ran" type="checkbox" ${r.a ? "checked" : ""}> mit Anhänger</label><button class="stop" style="background:var(--ink);color:var(--inkx)" data-act="arrived">Angekommen: Arbeit starten</button>` : ""}${r.c && !isInt(r.c) ? (tab === "e" ? quickNote(r.c, monday(r.d), 1) : `<details id="rq" ${rqOpen ? "open" : ""} style="margin-top:6px"><summary>Notiz erfassen</summary>${quickNote(r.c, monday(r.d), 1)}</details>`) : ""}${r.c && !isInt(r.c) && (r.t === "A" || r.t === "Z") ? `<button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:10px" data-act="finish" data-c="${esc(baseOf(r.c))}">Abschluss: Rückfahrt und Rapport</button>` : ""}<button class="stop" data-act="stop">${r.t === "P" ? (S.resume ? "Pause beenden, weiter mit " + esc(typeName(S.resume)) + (S.resume.c ? " · " + esc(S.resume.c) : "") : "Pause beenden") : "Stopp"}</button></div>`;
+  // Im Tab «Erfassen» stehen die drei Knöpfe direkt unter der Kopfzeile, damit man zum Wechseln nicht scrollen muss
+  const sw =
+    tab === "e"
+      ? `<div class="nx">${S.sel && S.sel !== r.c ? `<label style="color:inherit">Nächste Tätigkeit für ${esc(S.sel)}</label>` : ""}${bigButtons()}</div>`
+      : "";
+  return `<div class="card run"><b>${esc(typeName(r))}${r.c ? " · " + esc(r.c) : ""}</b> seit ${r.d !== today() ? fd(r.d) + " " : ""}${esc(r.s)}<span id="tmr"></span>${sw}${isInt(r.c) && r.t !== "Z" ? `<label style="color:inherit">Was wird gemacht?</label><input id="rdet" value="${esc(r.detail || "")}" placeholder="Beschrieb für diesen Abschnitt" enterkeyhint="done"><button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:8px" data-act="nextseg">Nächster Abschnitt (neuer Beschrieb)</button>` : ""}${r.t === "F" ? `<label style="color:inherit">Kilometer (optional)</label><input id="rkm" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.km || "")}" placeholder="km"><label class="an" style="color:inherit;margin-top:8px"><input id="ran" type="checkbox" ${r.a ? "checked" : ""}> mit Anhänger</label><button class="stop" style="background:var(--ink);color:var(--inkx)" data-act="arrived">Angekommen: Arbeit starten</button>` : ""}${r.c && !isInt(r.c) ? (tab === "e" ? quickNote(r.c, monday(r.d), 1) : `<details id="rq" ${rqOpen ? "open" : ""} style="margin-top:6px"><summary>Notiz erfassen</summary>${quickNote(r.c, monday(r.d), 1)}</details>`) : ""}${r.c && !isInt(r.c) && (r.t === "A" || r.t === "Z") ? `<button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:10px" data-act="finish" data-c="${esc(baseOf(r.c))}">Abschluss: Rückfahrt und Rapport</button>` : ""}<button class="stop" data-act="stop">${r.t === "P" ? (S.resume ? "Pause beenden, weiter mit " + esc(typeName(S.resume)) + (S.resume.c ? " · " + esc(S.resume.c) : "") : "Pause beenden") : "Stopp"}</button></div>`;
 }
 
 
@@ -2268,12 +2334,19 @@ function runCard() {
    ========================================================================== */
 
 // Baut den Tab «Erfassen»: Kundenwahl, Knöpfe Arbeit/Fahrt/Pause, Zusatzarbeit, Schnellnotiz
+// Markiert den Knopf der laufenden Tätigkeit (für den gewählten Kunden)
+const curAct = (t, d) => {
+  const r = S.running;
+  return r && r.t === t && (t === "P" || r.c === S.sel) && (t !== "Z" || r.detail === d) ? " activity-current" : "";
+};
+
+// Die drei grossen Knöpfe Arbeit, Fahrt, Pause. Sie gelten für den gewählten Kunden (S.sel)
+const bigButtons = () =>
+  `<div class="big big3"><button class="${curAct("A")}" data-act="startA" ${S.sel ? "" : "disabled"}>Arbeit</button><button class="${curAct("F")}" data-act="startF" ${S.sel ? "" : "disabled"}>Fahrt</button><button class="${curAct("P")}" data-act="pause">Pause</button></div>`;
+
 function viewEntry() {
   const r = S.running,
-    cur = (t, d) =>
-      r && r.t === t && (t === "P" || r.c === S.sel) && (t !== "Z" || r.detail === d)
-        ? " activity-current"
-        : "";
+    cur = curAct;
   const ints = S.customers.filter(isInt).sort(lc),
     others = S.customers.filter((c) => !isInt(c)).sort(lc);
   const chip = custChip;
@@ -2283,7 +2356,8 @@ function viewEntry() {
     h += `<label>Kunde suchen</label><input id="csearch" type="search" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Name oder Ort eintippen …"><div id="cres" class="chips" style="margin-top:8px">${others.includes(S.sel) ? chip(S.sel) : ""}</div>`;
   if (!S.customers.length) h += '<span class="mut">Noch kein Kunde.</span>';
   h += `<details style="margin-top:8px"><summary>Neuer Kunde</summary>${newCust("q")}</details>`;
-  h += `<div class="big big3"><button class="${cur("A")}" data-act="startA" ${S.sel ? "" : "disabled"}>Arbeit</button><button class="${cur("F")}" data-act="startF" ${S.sel ? "" : "disabled"}>Fahrt</button><button class="${cur("P")}" data-act="pause">Pause</button></div>`;
+  // Läuft eine Tätigkeit, stehen die drei Knöpfe oben in der gelben Karte (runCard), sonst hier unter der Kundenwahl
+  if (!r) h += bigButtons();
   h += `<details ${r && r.t === "Z" ? "open" : ""}><summary><b>Zusatzarbeit beim Kunden</b></summary><div class="chips extra-actions" style="margin-top:8px">${EXTRA.map((x) => `<button class="chip${cur("Z", x)}" data-act="startZ" data-detail="${esc(x)}" ${S.sel ? "" : "disabled"}>${esc(x)}</button>`).join("")}</div></details></div>`;
   if (!r && S.sel)
     h += `<div class="card"><b>${esc(S.sel)}</b>${quickNote(S.sel, monday(today()))}<button class="sec" style="width:100%;margin-top:10px" data-act="gonach">Zeit nachtragen für ${esc(baseOf(S.sel))}</button></div>`;
@@ -2419,7 +2493,7 @@ function expText0(c) {
 function viewWeek() {
   const { end, es } = weekData();
   let h = `<div class="nav"><button class="sec" data-act="wk" data-n="-7" aria-label="Vorwoche">‹</button><b>KW ${kw(wk)}<br><span class="mut">${fd(wk)}–${fd(end)}${end.slice(0, 4)}</span></b><button class="sec" data-act="wk" data-n="7" aria-label="Nächste Woche">›</button></div>`;
-  h += `<div class="card"><h2>Woche gesamt</h2>${totals(es, 1)}<div class="add" style="flex-wrap:wrap;margin-top:10px"><button class="sec" data-act="pdfw">Wochenübersicht als PDF</button><button class="sec" data-act="pdfa">${pdfDays.length ? "Nachlieferung Kundenrapporte" : "Alle Kundenrapporte als PDF"}</button><button class="sec" data-act="exp" data-c="*">Rapport als Text</button></div><div class="mut" style="font-size:.8rem;margin-top:6px">Wochenübersicht und Kundenrapporte sind getrennte PDFs. Ein einzelner Kunde (mit Logo und Unterschrift): unten den Kunden antippen.</div>${dayPick()}${S.running ? '<div class="mut" style="font-size:.8rem;margin-top:6px">Die laufende Tätigkeit zählt erst nach dem Stoppen zum Wochentotal.</div>' : ""}${S.worker ? "" : '<div class="mut" style="margin-top:6px">Name des Arbeiters fehlt (unter «Mehr» eintragen).</div>'}</div>`;
+  h += `<div class="card"><h2>Woche gesamt</h2>${totals(es, 1)}<div class="pdfbtns"><button class="pri" data-act="pdfw">Wochenübersicht als PDF</button><div class="add"><button class="sec" data-act="pdfa">${pdfDays.length ? "Nachlieferung Kundenrapporte" : "Kundenrapporte als PDF"}</button><button class="sec" data-act="exp" data-c="*">Rapport als Text</button></div></div><div class="mut" style="font-size:.8rem;margin-top:6px">Wochenübersicht und Kundenrapporte sind getrennte PDFs. Ein einzelner Kunde (mit Logo und Unterschrift): unten den Kunden antippen.</div>${dayPick()}${S.running ? '<div class="mut" style="font-size:.8rem;margin-top:6px">Die laufende Tätigkeit zählt erst nach dem Stoppen zum Wochentotal.</div>' : ""}${S.worker ? "" : '<div class="mut" style="margin-top:6px">Name des Arbeiters fehlt (unter «Mehr» eintragen).</div>'}</div>`;
   if (exp)
     h += `<div class="card"><h2>Rapport als Text</h2><textarea id="expt" style="min-height:220px">${esc(exp)}</textarea><div class="add"><button class="sec" data-act="copy">Kopieren</button><button class="sec" data-act="expx">Schliessen</button></div></div>`;
   h += pendCard() + dayCard(es);
@@ -2727,7 +2801,7 @@ function sheet(b, w, single) {
     sig = sg
       ? `<div class="ft"><div class="sig"><div>Ort, Datum</div><div>Unterschrift Kunde</div><div>Unterschrift ${esc(nm[0] || S.worker || "Arbeiter")}</div></div></div>`
       : "";
-  const body = `${single && S.logo ? `<div class="lh"><div><h1>${ttl}</h1><div class="hd">${hd}</div></div><img class="lg" src="${esc(S.logo)}" alt="" style="max-height:${LOGO_H[S.logoSz] || LOGO_H.m}mm;max-width:${(LOGO_H[S.logoSz] || LOGO_H.m) * 3}mm"></div>` : `<h1>${ttl}</h1><div class="hd">${hd}</div>`}${grp("a", "Ausgeführte Arbeiten")}${table}<div class="tail">${grp("m", "Material")}${grp("p", "Pendenzen")}${all.length ? `<p class="fn">${FN}</p>` : ""}</div>`;
+  const body = `${single && S.logo ? `<div class="lh"><div><h1>${ttl}</h1><div class="hd">${hd}</div></div><img class="lg" src="${esc(S.logo)}" alt="" style="max-height:${LOGO_H[S.logoSz] || LOGO_H.m}mm;max-width:${(LOGO_H[S.logoSz] || LOGO_H.m) * 3}mm"></div>` : `<h1>${ttl}</h1><div class="hd">${hd}</div>`}${grp("a", "Ausgeführte Arbeiten")}${table}<div class="tail">${grp("m", "Material")}${grp("p", "Pendenzen")}${all.length && sg ? `<p class="fn">${FN}</p>` : ""}</div>`;
   return sg
     ? `<section class="pg sgn"><table class="wrap"><tbody><tr><td>${body}</td></tr></tbody><tfoot><tr><td><div class="ftsp"></div></td></tr></tfoot></table>${sig}</section>`
     : `<section class="pg"${!single && b ? ` id="pk${weekCustomers(w).indexOf(b)}"` : ""}>${body}</section>`;
@@ -2806,7 +2880,7 @@ function weekSheet(w) {
       return o + tot(fd(x) + " Total", es) + `<tr class="sp"><td colspan="${cols}"></td></tr>`;
     })
     .join("");
-  return `<section class="pg"><h1>Wochenübersicht KW ${kw(w)}</h1><div class="hd"><div>${fd(w)}–${fd(e6)}${e6.slice(0, 4)}</div>${nm.length ? "<div>Name des Arbeiters: <b>" + esc(nm.join(", ")) + "</b></div>" : ""}</div>${prTimeline(d)}<table><tr><th>Tag</th><th>Kunde</th><th>Arbeiten</th>${hk ? '<th class="n">km</th>' : ""}<th>Zeit</th><th class="n">Std.</th></tr>${rows}${tot("Woche Total", all)}</table><p class="fn">${FN} Pausen stehen ohne Stunden in der Tabelle und zählen nicht zum Total.</p>${only.length ? `<p class="fn">Nur Stichworte, ohne Zeiteintrag (siehe Kundenrapport): <b>${esc(only.join(", "))}</b></p>` : ""}</section>`;
+  return `<section class="pg"><h1>Wochenübersicht KW ${kw(w)}</h1><div class="hd"><div>${fd(w)}–${fd(e6)}${e6.slice(0, 4)}</div>${nm.length ? "<div>Name des Arbeiters: <b>" + esc(nm.join(", ")) + "</b></div>" : ""}</div>${prTimeline(d)}<table><tr><th>Tag</th><th>Kunde</th><th>Arbeiten</th>${hk ? '<th class="n">km</th>' : ""}<th>Zeit</th><th class="n">Std.</th></tr>${rows}${tot("Woche Total", all)}</table><p class="fn">Pausen stehen ohne Stunden in der Tabelle und zählen nicht zum Total.</p>${only.length ? `<p class="fn">Nur Stichworte, ohne Zeiteintrag (siehe Kundenrapport): <b>${esc(only.join(", "))}</b></p>` : ""}</section>`;
 }
 
 // Wartet, bis das Logo geladen ist
@@ -2900,7 +2974,7 @@ function render0() {
     ["s", "Mehr"],
   ];
   $("#app").innerHTML =
-    `<div class="tabs">${names.map(([v, n]) => `<button class="${tab === v ? "on" : ""}" data-act="tab" data-v="${v}">${n}</button>`).join("")}</div>` +
+    `<div class="tabs"><div class="seg">${names.map(([v, n]) => `<button class="${tab === v ? "on" : ""}" data-act="tab" data-v="${v}">${n}</button>`).join("")}</div></div>` +
     updCard() +
     (saveFail
       ? `<div class="card" style="border-color:var(--bad);color:var(--bad)"><b>Nicht gespeichert.</b> Die letzten Änderungen sind nur in diesem Fenster vorhanden. Die Seite nicht schliessen, im Tab «Mehr» eine Sicherung erstellen und danach alte Daten löschen.</div>`

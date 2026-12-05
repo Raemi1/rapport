@@ -1,5 +1,5 @@
-// Rapport: Offline-Dienst. Version v50. Bei jeder neuen Version dieselbe Nummer in VERSION und in index.html ändern.
-const VERSION = "rapport-v50";
+// Rapport: Offline-Dienst. Version v52. Bei jeder neuen Version dieselbe Nummer in VERSION und in index.html ändern.
+const VERSION = "rapport-v52";
 const DATEIEN = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(DATEIEN.map((f) => new Request(f, { cache: "reload" })))));
