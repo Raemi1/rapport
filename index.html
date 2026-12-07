@@ -562,7 +562,7 @@ input[type="checkbox"] {
   border-left-color: var(--extra-tx);
 }
 .today-entry.internal {
-  border-left-color: var(--internal-tx);
+  border-left-color: #d9b530;
 }
 .today-kind {
   display: flex;
@@ -1225,7 +1225,7 @@ details > summary {
 </style>
 </head>
 <body>
-<h1>Rapport <small class="mut" style="font-weight:400">v54</small></h1>
+<h1>Rapport <small class="mut" style="font-weight:400">v55</small></h1>
 <div id="app"></div><div id="print"></div>
 <script>
 /* ==========================================================================
@@ -2287,27 +2287,43 @@ function tlData(es) {
 }
 
 // Zeitleiste: Farben der Balken je Art
-// Kundenfarben (seit v53): jeder Kunde einer Woche bekommt einen Farbton, die Art zeigt die Sättigung.
-// Arbeit und Zusatz voll, Fahrt derselbe Ton blass, intern grau, Pause schraffiert.
-const KC = ["#2f6fb5", "#e08a1e", "#2e9e5b", "#8c5bc7", "#1fa3a3", "#b5563a", "#d45c9a", "#8a9a1e"];
+// Kundenfarben (seit v53, Palette und Vergabe seit v55): Jeder Kunde behält seine Farbe die ganze Woche.
+// Sechs ruhige Töne ohne Rot und Orange, damit Lücken und Überschneidungen (rot) die einzigen Warnfarben bleiben.
+// Vergabe nach Stunden, aber so, dass zwei Kunden am selben Tag nie dieselbe Farbe haben (solange die Palette reicht).
+// Arbeit und Zusatz voll, Fahrt derselbe Ton blass, intern gelb, Pause schraffiert.
+const KC = ["#4a7fc1", "#2a9d8f", "#8a6fc7", "#5fa35a", "#3b8fb5", "#a08cd6"];
 let kcMap = Object.create(null),
   kcWeek = "";
-// Farben der Woche w vergeben: nach Stunden, der Kunde mit der meisten Zeit zuerst (stabil innerhalb einer Darstellung)
+// Farben der Woche w vergeben
 function kcBuild(w) {
   if (kcWeek === w) return;
   kcWeek = w;
   kcMap = Object.create(null);
   const e6 = addDays(w, 6),
-    mins = Object.create(null);
+    mins = Object.create(null),
+    days = Object.create(null); // Kunde -> Tage, an denen er vorkommt
   S.entries
+    .concat(S.running ? [S.running] : [])
     .filter((e) => e.d >= w && e.d <= e6 && e.c && !isInt(e.c) && e.t !== "P" && e.t !== "L")
-    .forEach((e) => (mins[e.c] = (mins[e.c] || 0) + Math.max(0, tm(e.e) - tm(e.s))));
-  Object.keys(mins)
-    .sort((a, b) => mins[b] - mins[a] || a.localeCompare(b))
-    .forEach((c, i) => (kcMap[c] = KC[i % KC.length]));
+    .forEach((e) => {
+      mins[e.c] = (mins[e.c] || 0) + Math.max(0, tm(e.e || nowHM()) - tm(e.s));
+      (days[e.c] = days[e.c] || new Set()).add(e.d);
+    });
+  const order = Object.keys(mins).sort((a, b) => mins[b] - mins[a] || a.localeCompare(b)),
+    count = KC.map(() => 0);
+  order.forEach((c) => {
+    // Farben, die ein Kunde am selben Tag schon hat, meiden
+    const taken = new Set(order.filter((o) => kcMap[o] && [...days[o]].some((d) => days[c].has(d))).map((o) => kcMap[o]));
+    // unter den freien Farben die bisher am seltensten vergebene, damit sich die Woche über alle Töne verteilt
+    const free = KC.filter((x) => !taken.has(x)),
+      pool = free.length ? free : KC;
+    const k = pool.reduce((a, b) => (count[KC.indexOf(b)] < count[KC.indexOf(a)] ? b : a));
+    kcMap[c] = k;
+    count[KC.indexOf(k)]++;
+  });
 }
-// Farbe eines Kunden; ein Kunde ohne Eintrag in der Woche (laufende Tätigkeit) bekommt die nächste freie
-const kcOf = (c) => kcMap[c] || (kcMap[c] = KC[Object.keys(kcMap).length % KC.length]);
+// Farbe eines Kunden; ein Kunde ohne Eintrag in der Woche bekommt die erste Farbe
+const kcOf = (c) => kcMap[c] || KC[0];
 // Blasse Variante für den Druck (auf Weiss gemischt)
 const pale = (hex) => {
   const n = parseInt(hex.slice(1), 16),
@@ -2315,7 +2331,7 @@ const pale = (hex) => {
   return "#" + [mix(n >> 16), mix((n >> 8) & 255), mix(n & 255)].map((v) => v.toString(16).padStart(2, "0")).join("");
 };
 const TL = {
-  I: "background:var(--internal-tx)",
+  I: "background:#d9b530",
   P: "background:repeating-linear-gradient(45deg,var(--mut) 0 2px,transparent 2px 6px)",
 };
 
@@ -2882,12 +2898,12 @@ function sheet(b, w, single) {
 
 // PDF: Farben der Zeitleiste. Feste Farben, damit der Ausdruck nicht vom hellen oder dunklen Modus abhängt
 const PTL = {
-  I: "background:#8a94a3",
+  I: "background:#d9b530",
   P: "background:repeating-linear-gradient(45deg,#777 0 1.5px,#fff 1.5px 5px)",
 };
 // PDF: Farbe = Kunde wie in der App, Fahrt blass auf Weiss gemischt (druckt sicherer als Transparenz)
 const ptlCol = (e) =>
-  e.t === "P" ? PTL.P : isInt(e.c) || e.t === "L" ? (e.t === "F" ? "background:" + pale("#8a94a3") : PTL.I) : "background:" + (e.t === "F" ? pale(kcOf(e.c)) : kcOf(e.c));
+  e.t === "P" ? PTL.P : isInt(e.c) || e.t === "L" ? (e.t === "F" ? "background:" + pale("#d9b530") : PTL.I) : "background:" + (e.t === "F" ? pale(kcOf(e.c)) : kcOf(e.c));
 
 // PDF: Zeitleiste der Woche für die Wochenübersicht. d = Einträge pro Tag
 function prTimeline(d) {
@@ -2915,7 +2931,7 @@ function prTimeline(d) {
             b = Math.round(g[1] / 15) * 15;
           return a < b ? "Lücke " + hm(a) + "–" + hm(b) : "Lücke " + hm(g[0]) + "–" + hm(g[1]);
         }).concat(x.ov.map((g) => "Überschneidung " + hm(g[0]) + "–" + hm(g[1]))).join(" · ")}</div>` : ""}`,
-  ).join("")}<div class="ptl-l">${[["Arbeit (Farbe je Kunde)", "background:" + KC[0]], ["Fahrt", "background:" + pale(KC[0])], ["Intern", PTL.I], ["Pause", PTL.P]].map(([n, st]) => `<span><i style="${st}"></i>${n}</span>`).join("")}${any ? '<span><i class="ptl-g"></i>Lücke</span><span><i class="ptl-o"></i>Überschneidung</span>' : ""}</div></div>`;
+  ).join("")}<div class="ptl-l">${[["Arbeit (Farbe je Kunde)", "background:" + KC[0]], ["Fahrt", "background:" + pale(KC[0])], ["Intern", "background:#d9b530"], ["Pause", PTL.P]].map(([n, st]) => `<span><i style="${st}"></i>${n}</span>`).join("")}${any ? '<span><i class="ptl-g"></i>Lücke</span><span><i class="ptl-o"></i>Überschneidung</span>' : ""}</div></div>`;
 }
 
 // PDF: «Wochenübersicht» über alle Kunden (eigenes PDF)
