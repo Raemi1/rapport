@@ -1,12 +1,17 @@
-// Rapport: Offline-Dienst. Version v52. Bei jeder neuen Version dieselbe Nummer in VERSION und in index.html ändern.
-const VERSION = "rapport-v52";
+// Rapport: Offline-Dienst. Version v54. Bei jeder neuen Version dieselbe Nummer in VERSION und in index.html ändern.
+// Die Testversion im Ordner «test» hat ihren eigenen Dienst mit Namen «rapport-test-…»; dessen Speicher wird hier nie gelöscht.
+const VERSION = "rapport-v54";
+const PREFIX = "rapport-v";
 const DATEIEN = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(DATEIEN.map((f) => new Request(f, { cache: "reload" })))));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches
+      .keys()
+      .then((ks) => Promise.all(ks.filter((k) => k.startsWith(PREFIX) && k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
   );
 });
 self.addEventListener("message", (e) => {
