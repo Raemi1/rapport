@@ -1225,7 +1225,7 @@ details > summary {
 </style>
 </head>
 <body>
-<h1>Rapport <small class="mut" style="font-weight:400">v55</small></h1>
+<h1>Rapport <small class="mut" style="font-weight:400">v57</small></h1>
 <div id="app"></div><div id="print"></div>
 <script>
 /* ==========================================================================
@@ -2244,7 +2244,7 @@ function todayEntry(e, wc) {
           : e.t === "P"
             ? "pause"
             : "work";
-  return `<details class="ed te" data-id="${esc(e.id)}" ${eo === e.id ? "open" : ""}><summary class="today-entry ${cls}"${e.c && !isInt(e.c) && e.t !== "P" && e.t !== "L" ? ` style="border-left-color:${kcOf(e.c)}"` : ""}><span class="today-kind ${cls}">${wc && e.c ? `<span class="tk-c">${esc(e.c)}</span>` : ""}<span class="tk-t">${esc(typeName(e))}${e.t === "F" && e.km ? ` · ${km(e.km)}${e.a ? " · Anhänger" : ""}` : ""}</span></span><span class="today-time">${esc(e.s)}–${esc(e.e)}${clash(e) ? " ⚠" : ""}</span><b class="today-duration">${absorbed(e) ? "–" : fmt(hrs(e))}</b>${absorbed(e) ? '<small class="mut">Zeit zählt bei der Arbeit</small>' : ""}${dsc(e) ? `<small class="mut">${esc(dsc(e))}</small>` : ""}</summary><div class="te-b">${row(e, true)}</div></details>`;
+  return `<details class="ed te" data-id="${esc(e.id)}" ${eo === e.id ? "open" : ""}><summary class="today-entry ${cls}"${e.t === "P" ? "" : isInt(e.c) || e.t === "L" ? ` style="border-left-color:${icOf(e.c)}"` : e.c ? ` style="border-left-color:${kcOf(e.c)}"` : ""}><span class="today-kind ${cls}">${wc && e.c ? `<span class="tk-c">${esc(e.c)}</span>` : ""}<span class="tk-t">${esc(typeName(e))}${e.t === "F" && e.km ? ` · ${km(e.km)}${e.a ? " · Anhänger" : ""}` : ""}</span></span><span class="today-time">${esc(e.s)}–${esc(e.e)}${clash(e) ? " ⚠" : ""}</span><b class="today-duration">${absorbed(e) ? "–" : fmt(hrs(e))}</b>${absorbed(e) ? '<small class="mut">Zeit zählt bei der Arbeit</small>' : ""}${dsc(e) ? `<small class="mut">${esc(dsc(e))}</small>` : ""}</summary><div class="te-b">${row(e, true)}</div></details>`;
 }
 
 // Zeile mit den Totalen: Arbeit, Zusatz, Intern, Fahrt, Pause, Total, Kilometer
@@ -2330,15 +2330,18 @@ const pale = (hex) => {
     mix = (v) => Math.round(v * 0.42 + 255 * 0.58);
   return "#" + [mix(n >> 16), mix((n >> 8) & 255), mix(n & 255)].map((v) => v.toString(16).padStart(2, "0")).join("");
 };
+// Interne Kunden: drei Gelbtöne nach Reihenfolge in der Liste unter «Mehr» (Gelb, Ocker, Sand), danach von vorne (seit v57)
+const IC = ["#d9b530", "#b8862b", "#e6d58a"];
+const icOf = (c) => IC[Math.max(0, S.intern.indexOf(baseOf(c || ""))) % IC.length];
 const TL = {
-  I: "background:#d9b530",
+  I: "background:" + IC[0],
   P: "background:repeating-linear-gradient(45deg,var(--mut) 0 2px,transparent 2px 6px)",
 };
 
 // Zeitleiste: welche Farbe bekommt der Eintrag?
 const tlCol = (e) => {
   if (e.t === "P") return TL.P;
-  if (isInt(e.c) || e.t === "L") return e.t === "F" ? TL.I + ";opacity:.42" : TL.I;
+  if (isInt(e.c) || e.t === "L") return "background:" + icOf(e.c) + (e.t === "F" ? ";opacity:.42" : "");
   return "background:" + kcOf(e.c) + (e.t === "F" ? ";opacity:.42" : "");
 };
 
@@ -2898,12 +2901,12 @@ function sheet(b, w, single) {
 
 // PDF: Farben der Zeitleiste. Feste Farben, damit der Ausdruck nicht vom hellen oder dunklen Modus abhängt
 const PTL = {
-  I: "background:#d9b530",
+  I: "background:" + IC[0],
   P: "background:repeating-linear-gradient(45deg,#777 0 1.5px,#fff 1.5px 5px)",
 };
 // PDF: Farbe = Kunde wie in der App, Fahrt blass auf Weiss gemischt (druckt sicherer als Transparenz)
 const ptlCol = (e) =>
-  e.t === "P" ? PTL.P : isInt(e.c) || e.t === "L" ? (e.t === "F" ? "background:" + pale("#d9b530") : PTL.I) : "background:" + (e.t === "F" ? pale(kcOf(e.c)) : kcOf(e.c));
+  e.t === "P" ? PTL.P : isInt(e.c) || e.t === "L" ? "background:" + (e.t === "F" ? pale(icOf(e.c)) : icOf(e.c)) : "background:" + (e.t === "F" ? pale(kcOf(e.c)) : kcOf(e.c));
 
 // PDF: Zeitleiste der Woche für die Wochenübersicht. d = Einträge pro Tag
 function prTimeline(d) {
@@ -2931,7 +2934,7 @@ function prTimeline(d) {
             b = Math.round(g[1] / 15) * 15;
           return a < b ? "Lücke " + hm(a) + "–" + hm(b) : "Lücke " + hm(g[0]) + "–" + hm(g[1]);
         }).concat(x.ov.map((g) => "Überschneidung " + hm(g[0]) + "–" + hm(g[1]))).join(" · ")}</div>` : ""}`,
-  ).join("")}<div class="ptl-l">${[["Arbeit (Farbe je Kunde)", "background:" + KC[0]], ["Fahrt", "background:" + pale(KC[0])], ["Intern", "background:#d9b530"], ["Pause", PTL.P]].map(([n, st]) => `<span><i style="${st}"></i>${n}</span>`).join("")}${any ? '<span><i class="ptl-g"></i>Lücke</span><span><i class="ptl-o"></i>Überschneidung</span>' : ""}</div></div>`;
+  ).join("")}<div class="ptl-l">${[["Arbeit (Farbe je Kunde)", "background:" + KC[0]], ["Fahrt", "background:" + pale(KC[0])], ["Intern", PTL.I], ["Pause", PTL.P]].map(([n, st]) => `<span><i style="${st}"></i>${n}</span>`).join("")}${any ? '<span><i class="ptl-g"></i>Lücke</span><span><i class="ptl-o"></i>Überschneidung</span>' : ""}</div></div>`;
 }
 
 // PDF: «Wochenübersicht» über alle Kunden (eigenes PDF)
