@@ -471,6 +471,18 @@ label {
   min-width: 20px;
   height: 20px;
 }
+.dlp {
+  border: 2px solid var(--bad);
+  border-radius: 10px;
+  padding: 10px;
+  margin-top: 8px;
+}
+.dlp p {
+  margin: 8px 0 4px;
+}
+.dlp button[disabled] {
+  opacity: 0.45;
+}
 .li {
   display: flex;
   align-items: center;
@@ -745,6 +757,21 @@ label.pc {
   background: var(--internal-tx);
   color: var(--card);
   border-color: var(--internal-tx);
+}
+/* Gewählter Kunde (Tabs «Erfassen» und «Nachtragen»): kräftige Füllung, Ring und Haken, damit er sich auch ohne Farbe klar abhebt */
+.chip.cust.on {
+  font-weight: 800;
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 5px var(--ink);
+}
+.chip.cust.on::before {
+  content: "\2713\00a0";
+}
+.chips .chip.int.cust.on {
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 5px var(--internal-tx);
 }
 .kv {
   padding: 10px 0;
@@ -1038,6 +1065,46 @@ details > summary {
 .pg ul {
   break-inside: avoid;
 }
+.pg ul.pl {
+  list-style: none;
+  padding-left: 0;
+}
+.pg .nd {
+  font-weight: bold;
+  margin: 8px 0 2px;
+  break-after: avoid;
+}
+.pg .np {
+  font-style: italic;
+  margin: 2px 0 0 4px;
+  break-after: avoid;
+}
+.pg .pn {
+  color: #444;
+  font-size: 0.9em;
+}
+/* Kästchen vor einer Pendenz: leer = offen, mit Häkchen = erledigt (aus Rahmen gezeichnet, damit keine Schrift dafür nötig ist) */
+.pg .bx {
+  display: inline-block;
+  position: relative;
+  box-sizing: border-box;
+  width: 3.4mm;
+  height: 3.4mm;
+  border: 0.35mm solid #000;
+  margin-right: 2mm;
+  vertical-align: -0.6mm;
+}
+.pg .bx.on::after {
+  content: "";
+  position: absolute;
+  left: 0.85mm;
+  top: -0.35mm;
+  width: 1.1mm;
+  height: 2.4mm;
+  border: solid #000;
+  border-width: 0 0.5mm 0.5mm 0;
+  transform: rotate(45deg);
+}
 .pg table.wrap > tbody > tr,
 .pg table.wrap > tfoot > tr {
   break-inside: auto;
@@ -1225,7 +1292,7 @@ details > summary {
 </style>
 </head>
 <body>
-<h1>Rapport <small class="mut" style="font-weight:400">v57</small></h1>
+<h1>Rapport <small class="mut" style="font-weight:400">v58</small></h1>
 <div id="app"></div><div id="print"></div>
 <script>
 /* ==========================================================================
@@ -1259,7 +1326,7 @@ details > summary {
    Kürzel in den Daten
    Eintrag: id, d Datum, c Kunde, t Art (A Arbeit, F Fahrt, Z Zusatzarbeit, P Pause),
             detail Beschrieb, s Von, e Bis, km, a mit Anhänger, ar Arbeiter, rk Rückfahrt
-   Stichworte: S.notes["<Montag der Woche>|<Kunde>"] = {a: Ausgeführt, m: Material, p: Pendenzen}, je Stichwort {t Text, d erledigt, dt Tag der Erfassung}
+   Stichworte: S.notes["<Montag der Woche>|<Kunde>"] = {a: Ausgeführt, m: Material, p: Pendenzen}, je Stichwort {t Text, d erledigt, dt Tag der Erfassung, wd Arbeitstag, ws Beginn der Arbeitsphase, ed Tag der Erledigung}
    ========================================================================== */
 
 
@@ -1376,7 +1443,12 @@ function norm(o, keepRun) {
         r[f] = Array.isArray(l)
           ? l
               .filter((x) => x && typeof x === "object" && str(x.t))
-              .map((x) => (typeof x.dt === "string" && okDate(x.dt) ? { t: str(x.t), d: x.d ? 1 : 0, dt: x.dt } : { t: str(x.t), d: x.d ? 1 : 0 }))
+              .map((x) => {
+                const o = { t: str(x.t), d: x.d ? 1 : 0 };
+                for (const k of ["dt", "wd", "ed"]) if (typeof x[k] === "string" && okDate(x[k]) && (k !== "ed" || o.d)) o[k] = x[k];
+                if (typeof x.ws === "string" && RT.test(x.ws)) o.ws = x.ws;
+                return o;
+              })
           : [];
       }
       if (r.a.length || r.m.length || r.p.length) n.notes[k] = r;
@@ -1740,6 +1812,9 @@ let tab = "e",
 let pdfDays = [],
   pdOpen = false;
 
+// dl = Kunde, der gerade gelöscht werden soll: {c Name, typed eingetippter Name, backed Sicherung gespeichert?}
+let dl = null;
+
 // en = Stichwort in Bearbeitung, rn = Kunde beim Umbenennen, kvOpen = «Kunden verwalten» offen, eo = aufgeklappter Eintrag, kvq = Suchtext in «Kunden verwalten»
 let en = null,
   rn = "",
@@ -1758,6 +1833,7 @@ let mOpen = false,
 let undo = null,
   ut = 0,
   opOpen = false,
+  odOpen = false,
   rqOpen = false,
   dOpen = "",
   cOpen = "";
@@ -2000,12 +2076,119 @@ function getN(w, c) {
 
 // Fügt Stichworte hinzu. Mehrere werden mit Strichpunkt, Zeilenumbruch oder Komma mit Leerzeichen getrennt (nicht bei «2,5»)
 function addItems(w, c, l, v) {
-  const n = getN(w, c);
+  const n = getN(w, c),
+    nd = noteDay(w, c);
   v.split(/[\n;]|,\s+/)
     .map((s) => kurz(s).trim())
     .filter(Boolean)
-    .forEach((t) => n[l].push({ t, d: 0, dt: today() }));
+    .forEach((t) => n[l].push({ t, d: 0, dt: today(), ...nd }));
 }
+
+// Arbeitstag (wd) und Beginn der Arbeitsphase (ws) für ein neues Stichwort. Wer das Gemachte auf der Rückfahrt notiert,
+// meint die Arbeit davor: Läuft Arbeit bei diesem Kunden, gilt deren Tag. Sonst gilt die letzte Arbeit dieses Kunden in der Woche.
+// Auf der Hinfahrt (noch keine Arbeit an diesem Tag) gilt der heutige Tag.
+function noteDay(w, c) {
+  const e6 = addDays(w, 6),
+    r = S.running,
+    b = baseOf(c),
+    td = today(),
+    inW = (d) => d >= w && d <= e6,
+    work = (e) => (e.t === "A" || e.t === "Z") && e.s !== e.e && inW(e.d) && e.d <= td;
+  if (r && r.c && baseOf(r.c) === b && (r.t === "A" || r.t === "Z") && inW(r.d)) return { wd: r.d, ws: r.s };
+  const mine = S.entries.filter((e) => work(e) && e.c === c),
+    l = (mine.length ? mine : S.entries.filter((e) => work(e) && e.c && baseOf(e.c) === b)).sort(srt),
+    last = l[l.length - 1];
+  if (r && r.t === "F" && r.c && baseOf(r.c) === b && inW(r.d) && (!last || last.d < r.d)) return { wd: r.d };
+  if (last) return { wd: last.d, ws: last.s };
+  return inW(td) ? { wd: td } : {};
+}
+
+// Tag eines Stichworts: Arbeitstag, sonst Tag der Erfassung (alte Stichworte ohne beides: leer)
+const nDay = (x) => x.wd || x.dt || "";
+
+// Arbeitsphasen (Arbeit, Zusatzarbeit) eines Standorts an einem Tag, nach Beginn: [{s: Beginn, l: «07:00–11:30»}]
+function phases(c, d) {
+  const l = S.entries
+    .filter((e) => e.c === c && e.d === d && (e.t === "A" || e.t === "Z") && e.s !== e.e)
+    .sort(srt)
+    .map((e) => ({ s: e.s, l: rt(e) === "–" ? e.s + "–" + e.e : rt(e) })),
+    r = S.running;
+  if (r && r.c === c && r.d === d && (r.t === "A" || r.t === "Z") && r.s !== nowHM()) l.push({ s: r.s, l: "ab " + r.s });
+  return l;
+}
+
+// Gibt es mehrere Arbeitstage? Nur dann brauchen die Stichworte Tages-Überschriften (bei einem Tag sind sie überflüssig)
+const multiDay = (es, lists) => {
+  const s = new Set(es.filter((e) => e.t === "A" || e.t === "Z").map((e) => e.d));
+  lists.forEach((l) => l.forEach((x) => nDay(x) && s.add(nDay(x))));
+  return s.size > 1;
+};
+
+// Ordnet Stichworte nach Arbeitstag und, wenn der Tag mehrere Arbeitsphasen hat, nach Phase.
+// Liefert [{d: Tag oder "", p: Phase oder "", l: [Stichworte]}]. d und p sind die Überschriften (leer = keine).
+// Ohne mehrere Tage (multi = false) gibt es genau eine Gruppe ohne Überschrift.
+function noteGroups(c, items, multi) {
+  if (!multi) return [{ d: "", p: "", l: items }];
+  const out = [];
+  [...new Set(items.map(nDay))].sort().forEach((d) => {
+    const g = items.filter((x) => nDay(x) === d),
+      ph = d ? phases(c, d) : [],
+      hit = (x) => !!x.ws && ph.some((e) => e.s === x.ws);
+    if (ph.length < 2 || !g.some(hit)) return out.push({ d, p: "", l: g });
+    let first = true;
+    const hd = () => {
+      const r = first ? d : "";
+      first = false;
+      return r;
+    };
+    const free = g.filter((x) => !hit(x));
+    if (free.length) out.push({ d: hd(), p: "", l: free });
+    ph.forEach((e) => {
+      const l = g.filter((x) => x.ws === e.s);
+      if (l.length) out.push({ d: hd(), p: e.l, l });
+    });
+  });
+  return out;
+}
+
+// Pendenzen eines Kunden für den Rapport einer Woche: die der Woche und die, die in dieser Woche erledigt wurden.
+// Ergebnis: Kopien mit done (Häkchen im Kästchen) und from (Woche, aus der sie stammen, sonst ""). Eine Pendenz, die erst
+// nach dieser Woche erledigt wurde, ist im Rapport dieser Woche noch offen. nach = Nachlieferung (nur gewählte Tage)
+function pendFor(c, w, nach) {
+  const e6 = addDays(w, 6),
+    out = [];
+  Object.keys(S.notes)
+    .sort()
+    .forEach((k) => {
+      const i = k.indexOf("|"),
+        ww = k.slice(0, i),
+        l = S.notes[k].p;
+      if (k.slice(i + 1) !== c || !Array.isArray(l)) return;
+      l.forEach((x) => {
+        if (ww === w) {
+          if (nach && !pdfNote(x, w)) return;
+          out.push({ ...x, done: !!x.d && !(x.ed && x.ed > e6), from: "" });
+        } else if (x.d && x.ed && x.ed >= w && x.ed <= e6 && (!nach || x.ed >= pdfDays[0]))
+          out.push({ ...x, wd: "", dt: "", ws: "", done: true, from: ww });
+      });
+    });
+  return out;
+}
+
+// Rapport als Text: eine Stichwortliste, nach Tag geordnet
+function txtList(title, c, items, multi, line) {
+  if (!items.length) return "";
+  return (
+    "\n" +
+    title +
+    ":\n" +
+    noteGroups(c, items, multi)
+      .map((g) => (g.d ? fd(g.d) + ":\n" : "") + (g.p ? g.p + ":\n" : "") + g.l.map(line).join("\n"))
+      .join("\n")
+  );
+}
+const pLine = (x) =>
+  "- [" + (x.done ? "x" : " ") + "] " + x.t + (x.done && x.ed ? " (erledigt " + fd(x.ed) + ")" : "") + (x.from ? " (aus KW " + kw(x.from) + ")" : "");
 
 // Kürzt diktierten Text in allen drei Stichwortlisten: «zwei Stück Rohr Durchmesser zwanzig mal drei Meter»
 // wird zu «2 Stk. Rohr Ø 20 × 3 m». Einheiten werden nur direkt nach einer Zahl gekürzt, «Durchmesser» nur vor einer Zahl,
@@ -2013,7 +2196,27 @@ function addItems(w, c, l, v) {
 // bekommt genau das, was er schreibt.
 // ZAHL: ausgeschriebene Zahlen. EINHEIT: Wort (klein geschrieben) → Abkürzung. Hier ergänzen oder ändern.
 const ZAHL = { null: 0, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, dreizehn: 13, vierzehn: 14, fünfzehn: 15, sechzehn: 16, siebzehn: 17, achtzehn: 18, neunzehn: 19, zwanzig: 20, fünfundzwanzig: 25, dreissig: 30, dreißig: 30, vierzig: 40, fünfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90, hundert: 100, zweihundert: 200, dreihundert: 300, vierhundert: 400, fünfhundert: 500, tausend: 1000 };
-const EINHEIT = { stück: "Stk.", stücke: "Stk.", stücken: "Stk.", stk: "Stk.", meter: "m", metern: "m", millimeter: "mm", zentimeter: "cm", quadratmillimeter: "mm²", quadrat: "mm²", kilogramm: "kg", kilo: "kg", liter: "l", zoll: "″", durchmesser: "Ø", ampere: "A", volt: "V", kilowatt: "kW", watt: "W" };
+const EINHEIT = { stück: "Stk.", stücke: "Stk.", stücken: "Stk.", stueck: "Stk.", stuecke: "Stk.", stuck: "Stk.", stck: "Stk.", stk: "Stk.", meter: "m", metern: "m", millimeter: "mm", zentimeter: "cm", quadratmillimeter: "mm²", quadrat: "mm²", kilogramm: "kg", kilo: "kg", liter: "l", zoll: "″", durchmesser: "Ø", ampere: "A", volt: "V", kilowatt: "kW", watt: "W" };
+// Zahlwort → Zahl, auch zusammengesetzt: «einundzwanzig», «hundertzwanzig», «zweihundertfünfzig». Kein Zahlwort: null.
+// «ein/eine» allein zählt nicht als Zahl (das gilt nur vor einer Einheit oder vor «mal», siehe kurz)
+const E1 = { ein: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9 };
+function zahlWort(w) {
+  w = w.toLowerCase().replace(/ß/g, "ss");
+  const has = (k) => Object.prototype.hasOwnProperty.call(ZAHL, k);
+  if (has(w)) return ZAHL[w];
+  const h = /^(?:(ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun)?hundert)(.*)$/.exec(w);
+  let n = 0,
+    r = w;
+  if (h) {
+    n = (h[1] ? E1[h[1]] : 1) * 100;
+    r = h[2];
+    if (!r) return n;
+  }
+  const u = /^(ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun)und(zwanzig|dreissig|vierzig|fünfzig|sechzig|siebzig|achtzig|neunzig)$/.exec(r);
+  if (u) return n + E1[u[1]] + ZAHL[u[2]];
+  if (h && has(r) && ZAHL[r] > 1 && ZAHL[r] < 100) return n + ZAHL[r];
+  return null;
+}
 function kurz(t) {
   t = t.replace(/(\S)Ø/g, "$1 Ø");
   // P = Wortanfang (davor kein Buchstabe, keine Ziffer, kein Bindestrich), E = Wortende.
@@ -2021,17 +2224,24 @@ function kurz(t) {
   const P = "(^|[^\\p{L}\\d-])", E = "(?![\\p{L}\\d-])", U = Object.keys(EINHEIT).filter((u) => u !== "durchmesser").sort((a, b) => b.length - a.length).join("|");
   // ein/eine/einen wird nur vor einer Einheit oder vor «mal» zur Zahl 1 («ein Meter», nicht «ein Kabel»)
   t = t.replace(new RegExp(P + "(?:ein|eine|einen|einem|einer)(?=\\s+(?:" + U + "|mal)" + E + ")", "giu"), (m, p) => p + "1");
-  const Z = Object.keys(ZAHL).join("|");
-  // «dreimal», «zwei-mal» → «3 mal»
-  t = t.replace(new RegExp(P + "(" + Z + ")[- ]?mal" + E, "giu"), (m, p, z) => p + ZAHL[z.toLowerCase()] + " mal");
-  // «acht» bleibt in «Acht geben» stehen
-  t = t.replace(new RegExp(P + "(" + Z + ")" + E, "giu"), (m, p, z, o, s) =>
-    /^acht$/i.test(z) && /^\s+(?:geben|gegeben|nehmen|lassen)/i.test(s.slice(o + m.length)) ? m : p + ZAHL[z.toLowerCase()],
-  );
+  // «dreimal», «zwei-mal», «einundzwanzigmal» → «3 mal»
+  t = t.replace(new RegExp(P + "(\\p{L}+?)[- ]?mal" + E, "giu"), (m, p, z) => {
+    const n = zahlWort(z);
+    return n === null ? m : p + n + " mal";
+  });
+  // Zahlwörter → Ziffern. «acht» bleibt in «Acht geben» stehen
+  t = t.replace(new RegExp(P + "(\\p{L}+)" + E, "giu"), (m, p, z, o, s) => {
+    const n = zahlWort(z);
+    return n === null || (/^acht$/i.test(z) && /^\s+(?:geben|gegeben|nehmen|lassen)/i.test(s.slice(o + m.length))) ? m : p + n;
+  });
+  // «einmal 5 Stück» → «1 mal 5 Stück» (nur vor einer Zahl, «einmal kontrolliert» bleibt)
+  t = t.replace(new RegExp(P + "ein[- ]?mal(?=\\s*\\d)", "giu"), (m, p) => p + "1 mal");
   // «Durchmesser 20» → «Ø 20», auch zusammengeschrieben: «Rohrdurchmesser 8» → «Rohr Ø 8»
   t = t.replace(/(\p{L}+?)-?durchmesser(?=\s*\d)/giu, "$1 Ø").replace(/(^|[^\p{L}\d])durchmesser(?=\s*\d)/giu, (m, p) => p + EINHEIT.durchmesser);
   // Gesprochen: «zwei komma fünf» → «2,5»
   t = t.replace(/(\d)\s+komma\s+(\d)/giu, "$1,$2");
+  // «5x Stück», «5-Stück», «5 × Stück» → «5 Stück» (und dann «5 Stk.»)
+  t = t.replace(/(\d)\s*[x×-]\s*(?=(?:stücke|stücken|stück|stueck|stuecke|stk|stck|stuck)(?![\p{L}\d]))/giu, "$1 ");
   // Die Spracheingabe schreibt auch «3-mal», «3mal», «3 Mal»
   t = t.replace(/(\d)\s*-?\s*mal(?![\p{L}\d])/giu, "$1 mal").replace(/(\d)\s*[×✕]\s*/g, "$1 × ");
   t = t.replace(/(\d)\s?mm\s?2\b/g, "$1 mm²").replace(/\bmm\s?2\b/g, "mm²").replace(/(\d)\s?(?:qmm|mm\^2)/gi, "$1 mm²");
@@ -2043,9 +2253,42 @@ function kurz(t) {
   return t.replace(/(\d)(mm²|mm|cm|m)(?![\p{L}\d])/gu, "$1 $2").replace(/(\S)Ø/g, "$1 Ø").replace(/Ø\s*(?=\d)/g, "Ø ").replace(/(\d)\s*″/g, "$1″").replace(/\s{2,}/g, " ");
 }
 
-// Zeichnet eine Stichwortliste. all = offene Pendenzen früherer Wochen, bare = ohne Eingabezeile (für die Schnellnotiz)
+// Kleine Angabe neben einem Stichwort: Arbeitstag (und Arbeitsphase, wenn der Tag mehrere hat), sonst die Woche
+const noteTag = (x, ww, c) => {
+  const d = nDay(x);
+  if (!d) return "KW " + kw(ww);
+  const ph = x.ws ? phases(c, d) : [],
+    p = ph.length > 1 ? ph.find((e) => e.s === x.ws) : null;
+  return fd(d) + (p ? " · " + p.l : "");
+};
+
+// Auswahl des Arbeitstags beim Ändern eines Stichworts
+const daySel = (x, ww) => {
+  const days = Array.from({ length: 7 }, (_, k) => addDays(ww, k)),
+    cur = nDay(x);
+  return `<select id="nday" aria-label="Arbeitstag" style="flex:1 1 100%">${cur ? "" : '<option value="" selected>ohne Tagesangabe</option>'}${(cur && !days.includes(cur) ? [cur] : [])
+    .concat(days)
+    .map((d) => `<option value="${esc(d)}"${d === cur ? " selected" : ""}>${esc(fd(d))}</option>`)
+    .join("")}</select>`;
+};
+
+// Eine Zeile einer Stichwortliste (mit Kästchen bei Pendenzen, zum Ändern antippen)
+function noteLi(c, f, o) {
+  const { w: ww, i, x } = o,
+    at = `data-w="${esc(ww)}" data-c="${esc(c)}" data-i="${i}"`,
+    editing = en && en.w === ww && en.c === c && en.l === f && en.i === i;
+  return `<div class="li">${f === "p" ? `<input type="checkbox" ${x.d ? "checked" : ""} data-f="ndone" ${at} aria-label="${x.d ? "wieder öffnen" : "erledigt"}">` : ""}${
+    editing
+      ? `<div class="add" style="flex:1;margin:0;flex-wrap:wrap"><textarea data-ni="1" id="nedit" rows="${Math.min(8, Math.ceil(x.t.length / 26) + 1)}" style="flex:1 1 100%;min-height:0" enterkeyhint="done">${esc(x.t)}</textarea>${daySel(x, ww)}<button class="sec" data-act="nsave" ${at} data-l="${f}">OK</button><button class="sec" data-act="ncancel">Abbr.</button></div>`
+      : `<span class="${x.d ? "dn" : ""}" style="cursor:pointer" data-act="nedit" ${at} data-l="${f}">${esc(x.t)} <small class="mut">${esc(noteTag(x, ww, c))}${x.d && x.ed ? " · erledigt " + esc(fd(x.ed)) : ""}</small></span>`
+  }${editing ? "" : `<button class="x" data-act="ndel" ${at} data-l="${f}" aria-label="Entfernen">×</button>`}</div>`;
+}
+
+// Zeichnet eine Stichwortliste. all = offene Pendenzen früherer Wochen, bare = ohne Eingabezeile (für die Schnellnotiz).
+// Pendenzen: erledigte stehen getrennt unter «Erledigt», in der Schnellnotiz stehen nur die offenen
 function listHtml(c, w, f, title, all = false, bare = false) {
-  let it = [];
+  let it = [],
+    dn = [];
   if (all) {
     Object.keys(S.notes)
       .filter((k) => k.endsWith("|" + c))
@@ -2058,8 +2301,18 @@ function listHtml(c, w, f, title, all = false, bare = false) {
           });
       });
   } else getN(w, c)[f].forEach((x, i) => it.push({ w, i, x }));
-  if (bare && !it.length) return "";
-  return `<label${bare ? "" : ' class="lt"'}>${title}${f === "p" && all ? " (" + it.length + " offen)" : ""}</label>${it.map(({ w: ww, i, x }) => `<div class="li">${f === "p" ? `<input type="checkbox" ${x.d ? "checked" : ""} data-f="ndone" data-w="${esc(ww)}" data-c="${esc(c)}" data-i="${i}" aria-label="erledigt">` : ""}${en && en.w === ww && en.c === c && en.l === f && en.i === i ? `<div class="add" style="flex:1;margin:0;flex-wrap:wrap"><textarea data-ni="1" id="nedit" rows="${Math.min(8, Math.ceil(x.t.length / 26) + 1)}" style="flex:1 1 100%;min-height:0" enterkeyhint="done">${esc(x.t)}</textarea><button class="sec" data-act="nsave" data-w="${esc(ww)}" data-c="${esc(c)}" data-l="${f}" data-i="${i}">OK</button><button class="sec" data-act="ncancel">Abbr.</button></div>` : `<span class="${x.d ? "dn" : ""}" style="cursor:pointer" data-act="nedit" data-w="${esc(ww)}" data-c="${esc(c)}" data-l="${f}" data-i="${i}">${esc(x.t)} <small class="mut">KW ${kw(ww)}</small></span>`}${en && en.w === ww && en.c === c && en.l === f && en.i === i ? "" : `<button class="x" data-act="ndel" data-w="${esc(ww)}" data-c="${esc(c)}" data-l="${f}" data-i="${i}" aria-label="Entfernen">×</button>`}</div>`).join("") || '<div class="mut">Keine Einträge.</div>'}${bare ? "" : `<div class="add"><input data-ni="1" placeholder="Diktieren oder tippen" enterkeyhint="done"><button class="sec" data-act="nadd" data-w="${esc(w)}" data-c="${esc(c)}" data-l="${f}">Hinzufügen</button></div>`}`;
+  if (f === "p" && !all) {
+    dn = it.filter((o) => o.x.d);
+    it = it.filter((o) => !o.x.d);
+  }
+  if ((bare || all) && !it.length) return "";
+  return (
+    `<label${bare ? "" : ' class="lt"'}>${title}${f === "p" && all ? " (" + it.length + " offen)" : ""}</label>${it.map((o) => noteLi(c, f, o)).join("") || `<div class="mut">${f === "p" ? "Keine offenen." : "Keine Einträge."}</div>`}` +
+    (bare
+      ? ""
+      : `<div class="add"><input data-ni="1" placeholder="Diktieren oder tippen" enterkeyhint="done"><button class="sec" data-act="nadd" data-w="${esc(w)}" data-c="${esc(c)}" data-l="${f}">Hinzufügen</button></div>`) +
+    (dn.length && !bare ? `<label class="lt">Erledigt (${dn.length})</label>${dn.map((o) => noteLi(c, f, o)).join("")}` : "")
+  );
 }
 
 // Schnelltasten unter der Schnellnotiz: fügen das Zeichen an der Stelle des Cursors ein. Hier ändern oder ergänzen
@@ -2089,7 +2342,39 @@ function pendCard() {
   const cs = Object.keys(g).sort(),
     n = cs.reduce((a, c) => a + g[c].length, 0);
   if (!n) return "";
-  return `<details class="card" id="op" ${opOpen ? "open" : ""}><summary><b>Offene Pendenzen</b> · ${n} · alle Kunden</summary>${cs.map((c) => `<label class="pc">${esc(c)}</label>` + g[c].map(({ w, j, x }) => `<div class="li"><input type="checkbox" data-f="ndone" data-w="${esc(w)}" data-c="${esc(c)}" data-i="${j}" aria-label="erledigt"><span>${esc(x.t)} <small class="mut">KW ${kw(w)}</small></span></div>`).join("")).join("")}</details>`;
+  return `<details class="card" id="op" ${opOpen ? "open" : ""}><summary><b>Offene Pendenzen</b> · ${n} · alle Kunden</summary>${cs.map((c) => `<label class="pc">${esc(c)}</label>` + g[c].map(({ w, j, x }) => `<div class="li"><input type="checkbox" data-f="ndone" data-w="${esc(w)}" data-c="${esc(c)}" data-i="${j}" aria-label="erledigt"><span>${esc(x.t)} <small class="mut">${esc(noteTag(x, w, c))}</small></span></div>`).join("")).join("")}</details>`;
+}
+
+// Karte «Erledigte Pendenzen» über alle Kunden (Tab Woche): zeigt, was schon abgehakt ist (neueste zuerst), und lässt es wieder öffnen
+function doneCard() {
+  const all = [];
+  Object.keys(S.notes)
+    .sort()
+    .forEach((k) => {
+      const i = k.indexOf("|"),
+        w = k.slice(0, i),
+        c = k.slice(i + 1);
+      getN(w, c).p.forEach((x, j) => {
+        if (x.d) all.push({ w, c, j, x });
+      });
+    });
+  if (!all.length) return "";
+  const key = (o) => o.x.ed || nDay(o.x) || o.w,
+    show = all.sort((a, b) => (key(a) < key(b) ? 1 : key(a) > key(b) ? -1 : 0)).slice(0, 100),
+    cs = [...new Set(show.map((o) => o.c))].sort();
+  return `<details class="card" id="od" ${odOpen ? "open" : ""}><summary><b>Erledigte Pendenzen</b> · ${all.length} · alle Kunden</summary>${cs
+    .map(
+      (c) =>
+        `<label class="pc">${esc(c)}</label>` +
+        show
+          .filter((o) => o.c === c)
+          .map(
+            ({ w, j, x }) =>
+              `<div class="li"><input type="checkbox" checked data-f="ndone" data-w="${esc(w)}" data-c="${esc(c)}" data-i="${j}" aria-label="wieder öffnen"><span class="dn">${esc(x.t)} <small class="mut">notiert ${esc(nDay(x) ? fd(nDay(x)) : "KW " + kw(w))}${x.ed ? " · erledigt " + esc(fd(x.ed)) : ""}</small></span></div>`,
+          )
+          .join(""),
+    )
+    .join("")}${all.length > 100 ? `<div class="mut" style="margin-top:8px">${all.length - 100} ältere nicht angezeigt.</div>` : ""}</details>`;
 }
 
 
@@ -2099,7 +2384,22 @@ function pendCard() {
 
 // Ein Kunden-Knopf für die Auswahl im Tab «Erfassen»
 const custChip = (c) =>
-  `<button class="chip ${isInt(c) ? "int " : ""}${S.sel === c ? "on" : ""}" data-act="selc" data-c="${esc(c)}">${esc(c)}</button>`;
+  `<button class="chip cust ${isInt(c) ? "int " : ""}${S.sel === c ? "on" : ""}" aria-pressed="${S.sel === c}" data-act="selc" data-c="${esc(c)}">${esc(c)}</button>`;
+
+// Schnellauswahl «Zuletzt»: die vier Kunden (ohne interne) mit dem jüngsten Eintrag, auch ein laufender zählt.
+// Wer noch nie erfasst wurde, steht nur in der Suche.
+const recentCusts = () => {
+  const lm = Object.create(null),
+    r = S.running;
+  S.entries.forEach((e) => {
+    if (e.c && e.d + e.s > (lm[e.c] || "")) lm[e.c] = e.d + e.s;
+  });
+  if (r && r.c && r.d + r.s > (lm[r.c] || "")) lm[r.c] = r.d + r.s;
+  return S.customers
+    .filter((c) => !isInt(c) && lm[c])
+    .sort((a, b) => lm[b].localeCompare(lm[a]) || lc(a, b))
+    .slice(0, 4);
+};
 
 // Sucht Kunden nach Name oder Ort, höchstens acht Treffer
 const custFind = (q) => {
@@ -2189,17 +2489,17 @@ const noteBases = (w) => {
 // pdfHas: Hat dieser Kunde in den gewählten Tagen etwas für den Rapport?
 const pdfIn = (d) => !pdfDays.length || pdfDays.includes(d);
 // Stichwort kommt in die Nachlieferung, wenn es ab dem ersten gewählten Tag erfasst wurde (seit v54; vorher nur an einem gewählten Tag oder nach der Woche)
-const pdfNote = (x, w) => !pdfDays.length || (!!x.dt && x.dt >= pdfDays[0]);
+const pdfNote = (x, w) => !pdfDays.length || [x.wd, x.dt, x.ed].some((d) => !!d && d >= pdfDays[0]);
 const pdfHas = (b, w) =>
   !pdfDays.length ||
   S.entries.some((e) => e.d >= w && e.d <= addDays(w, 6) && pdfIn(e.d) && (b ? e.c && baseOf(e.c) === b : e.t === "L")) ||
   Object.keys(S.notes).some((k) => {
-    const i = k.indexOf("|");
-    return (
-      k.slice(0, i) === w &&
-      baseOf(k.slice(i + 1)) === b &&
-      ["a", "m", "p"].some((f) => Array.isArray(S.notes[k][f]) && S.notes[k][f].some((x) => pdfNote(x, w)))
-    );
+    const i = k.indexOf("|"),
+      n = S.notes[k];
+    if (baseOf(k.slice(i + 1)) !== b) return false;
+    return k.slice(0, i) === w
+      ? ["a", "m", "p"].some((f) => Array.isArray(n[f]) && n[f].some((x) => pdfNote(x, w)))
+      : Array.isArray(n.p) && n.p.some((x) => x.d && x.ed && x.ed >= w && x.ed <= addDays(w, 6) && x.ed >= pdfDays[0]);
   });
 
 // Kunden einer Woche in der Reihenfolge ihres ersten Eintrags (für das Wochen-PDF).
@@ -2439,11 +2739,13 @@ const bigButtons = () =>
 function viewEntry() {
   const r = S.running,
     cur = curAct;
-  const ints = S.customers.filter(isInt).sort(lc),
-    others = S.customers.filter((c) => !isInt(c)).sort(lc);
+  const quick = recentCusts(),
+    ints = S.customers.filter(isInt).sort(lc),
+    others = S.customers.filter((c) => !isInt(c) && !quick.includes(c)).sort(lc);
   const chip = custChip;
   let h = '<div class="card"><h2>Kunde</h2>';
   if (ints.length) h += `<div class="chips">${ints.map(chip).join("")}</div>`;
+  if (quick.length) h += `<label>Zuletzt</label><div class="chips">${quick.map(chip).join("")}</div>`;
   if (others.length)
     h += `<label>Kunde suchen</label><input id="csearch" type="search" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Name oder Ort eintippen …"><div id="cres" class="chips" style="margin-top:8px">${others.includes(S.sel) ? chip(S.sel) : ""}</div>`;
   if (!S.customers.length) h += '<span class="mut">Noch kein Kunde.</span>';
@@ -2473,7 +2775,7 @@ function viewToday() {
 
 // Ein Kunden-Knopf im Nachtrag-Formular
 const mChip = (c, sel) =>
-  `<button class="chip ${isInt(c) ? "int " : ""}${sel === c ? "on" : ""}" data-act="msel" data-c="${esc(c)}">${esc(c)}</button>`;
+  `<button class="chip cust ${isInt(c) ? "int " : ""}${sel === c ? "on" : ""}" aria-pressed="${sel === c}" data-act="msel" data-c="${esc(c)}">${esc(c)}</button>`;
 
 // Kundenwahl im Nachtrag: interne Kunden, der gewählte Kunde und die Treffer der Suche
 function mChips(sel, q) {
@@ -2562,7 +2864,9 @@ function expText0(c) {
     .filter((k) => by[k])
     .map((k) => {
       const l = by[k],
-        n = getN(wk, k);
+        n = getN(wk, k),
+        pf = pendFor(k, wk, false),
+        md = multiDay(l, [n.a, n.m, pf]);
       return (
         `${k === "Interne Arbeit" ? "Interne Arbeit" : "Kunde: " + k}\nKW ${kw(wk)} (${fd(wk)}–${fd(end)}${end.slice(0, 4)})\n` +
         l
@@ -2572,11 +2876,9 @@ function expText0(c) {
           )
           .join("\n") +
         `\nArbeit ${fmt(sum(l, "A"))}, Zusatzarbeit ${fmt(sum(l, "Z"))}, Lager intern ${fmt(sum(l, "L"))}, Fahrt ${fmt(sum(l, "F"))}, Pause ${fmt(sum(l, "P"))}, Total ${fmt(sum(l))}, ${km(kmSum(l))}` +
-        (n.a.length ? "\nAusgeführte Arbeiten:\n" + n.a.map((x) => "- " + x.t).join("\n") : "") +
-        (n.m.length ? "\nMaterial:\n" + n.m.map((x) => "- " + x.t).join("\n") : "") +
-        (n.p.length
-          ? "\nPendenz:\n" + n.p.map((x) => "- " + x.t + (x.d ? " (erledigt)" : "")).join("\n")
-          : "")
+        txtList("Ausgeführte Arbeiten", k, n.a, md, (x) => "- " + x.t) +
+        txtList("Material", k, n.m, md, (x) => "- " + x.t) +
+        txtList("Pendenz", k, pf, md, pLine)
       );
     })
     .join("\n\n");
@@ -2590,7 +2892,7 @@ function viewWeek() {
   h += `<div class="card"><h2>Woche gesamt</h2>${totals(es, 1)}<div class="pdfbtns"><button class="pri" data-act="pdfw">Wochenübersicht als PDF</button><div class="add"><button class="sec" data-act="pdfa">${pdfDays.length ? "Nachlieferung Kundenrapporte" : "Kundenrapporte als PDF"}</button><button class="sec" data-act="exp" data-c="*">Rapport als Text</button></div></div><div class="mut" style="font-size:.8rem;margin-top:6px">Wochenübersicht und Kundenrapporte sind getrennte PDFs. Ein einzelner Kunde (mit Logo und Unterschrift): unten den Kunden antippen.</div>${dayPick()}${S.running ? '<div class="mut" style="font-size:.8rem;margin-top:6px">Die laufende Tätigkeit zählt erst nach dem Stoppen zum Wochentotal.</div>' : ""}${S.worker ? "" : '<div class="mut" style="margin-top:6px">Name des Arbeiters fehlt (unter «Mehr» eintragen).</div>'}</div>`;
   if (exp)
     h += `<div class="card"><h2>Rapport als Text</h2><textarea id="expt" style="min-height:220px">${esc(exp)}</textarea><div class="add"><button class="sec" data-act="copy">Kopieren</button><button class="sec" data-act="expx">Schliessen</button></div></div>`;
-  h += pendCard() + dayCard(es);
+  h += pendCard() + doneCard() + dayCard(es);
   if (!es.length) h += '<div class="card mut">Keine Einträge in dieser Woche.</div>';
   return h + nachForm() + custCard(es);
 }
@@ -2646,8 +2948,12 @@ function dayPick() {
     ds = new Set(S.entries.filter((e) => e.d >= wk && e.d <= e6).map((e) => e.d));
   if (S.running && S.running.d >= wk && S.running.d <= e6) ds.add(S.running.d);
   Object.keys(S.notes).forEach((k) => {
-    if (k.slice(0, 10) === wk)
-      ["a", "m", "p"].forEach((f) => (S.notes[k][f] || []).forEach((x) => x.dt && x.dt >= wk && x.dt <= e6 && ds.add(x.dt)));
+    const home = k.slice(0, 10) === wk;
+    ["a", "m", "p"].forEach((f) =>
+      (S.notes[k][f] || []).forEach((x) =>
+        [home ? x.dt : "", home ? x.wd : "", f === "p" && x.d ? x.ed : ""].forEach((d) => d && d >= wk && d <= e6 && ds.add(d)),
+      ),
+    );
   });
   pdfDays = pdfDays.filter((d) => d >= wk && d <= e6);
   pdfDays.forEach((d) => ds.add(d));
@@ -2753,10 +3059,46 @@ function loadLogo(file) {
   fr.readAsDataURL(file);
 }
 
+// Sicherung als Datei speichern (Download)
+function saveBackupFile() {
+  const u = URL.createObjectURL(new Blob([backupText()], { type: "application/json" })),
+    l = document.createElement("a");
+  l.href = u;
+  l.download = "Rapport-Sicherung_" + today() + ".json";
+  document.body.appendChild(l);
+  l.click();
+  l.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 5000);
+}
+
+// Kunde endgültig löschen: gleicher Name? (Gross/Klein, doppelte Leerzeichen und Leerzeichen am Rand zählen nicht)
+const sameName = (a, b) => String(a).toLowerCase().replace(/\s+/g, " ").trim() === String(b).toLowerCase().replace(/\s+/g, " ").trim();
+const dlOk = () => !!dl && dl.backed && sameName(dl.typed, dl.c);
+
+// Kunde endgültig löschen: zeigt, was verloren geht. Gelöscht wird erst, wenn eine Sicherung gespeichert und der Name eingetippt ist
+function delPanel(x) {
+  const es = S.entries.filter((e) => e.c === x),
+    ds = es.map((e) => e.d).sort();
+  let nn = 0,
+    np = 0;
+  Object.keys(S.notes).forEach((k) => {
+    if (k.slice(k.indexOf("|") + 1) === x)
+      ["a", "m", "p"].forEach((f) =>
+        (S.notes[k][f] || []).forEach((y) => {
+          nn++;
+          if (f === "p" && !y.d) np++;
+        }),
+      );
+  });
+  const dd = (d) => fd(d) + d.slice(0, 4),
+    zr = es.length ? " (" + fmt(sum(es)) + ", " + (ds[0] === ds[ds.length - 1] ? dd(ds[0]) : dd(ds[0]) + " bis " + dd(ds[ds.length - 1])) + ")" : "";
+  return `<div class="dlp" role="group" aria-label="Kunde löschen"><b>«${esc(x)}» endgültig löschen</b><p>Das geht verloren: <b>${es.length} ${es.length === 1 ? "Zeiteintrag" : "Zeiteinträge"}</b>${zr}, <b>${nn} ${nn === 1 ? "Stichwort" : "Stichworte"}</b>${np ? ", davon " + np + (np === 1 ? " offene Pendenz" : " offene Pendenzen") : ""} und die Adresse. Rapporte dieses Kunden lassen sich danach nicht mehr erstellen.</p><p><b>1.</b> Sicherung erstellen:</p><button class="sec" data-act="rmcbk">${dl.backed ? "✓ Sicherung gespeichert (nochmals speichern)" : "Sicherung als Datei speichern"}</button><p><b>2.</b> Zur Bestätigung den Namen eintippen: <b>${esc(x)}</b></p><input id="dl_t" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(dl.typed)}" aria-label="Kundenname zur Bestätigung"><div class="add" style="flex-wrap:wrap"><button class="sec bad" id="dl_go" data-act="rmcgo" data-c="${esc(x)}" ${dlOk() ? "" : "disabled"}>Endgültig löschen</button><button class="sec" data-act="rmcx">Abbrechen</button></div></div>`;
+}
+
 // Baut den Tab «Mehr»
 function viewSettings() {
   const acts = (x, arch) =>
-    `<div class="add" style="margin-top:6px;flex-wrap:wrap">${arch ? `<button class="sec sb" data-act="unc" data-c="${esc(x)}">Reaktivieren</button>` : `<button class="sec sb" data-act="rnedit" data-c="${esc(x)}">Umbenennen</button><button class="sec sb" data-act="delc" data-c="${esc(x)}">Archivieren</button>`}<button class="sec sb bad" data-act="rmc" data-c="${esc(x)}">Löschen</button></div>`;
+    `<div class="add" style="margin-top:6px;flex-wrap:wrap">${arch ? `<button class="sec sb" data-act="unc" data-c="${esc(x)}">Reaktivieren</button>` : `<button class="sec sb" data-act="rnedit" data-c="${esc(x)}">Umbenennen</button><button class="sec sb" data-act="delc" data-c="${esc(x)}">Archivieren</button>`}${arch && !(dl && dl.c === x) ? `<button class="sec sb bad" data-act="rmc" data-c="${esc(x)}">Löschen</button>` : ""}</div>${arch && dl && dl.c === x ? delPanel(x) : ""}`;
   return (
     `<div class="card"><h2>Einstellungen</h2><label>Arbeiter (erscheint auf dem Rapport)</label><input data-f="worker" autocapitalize="words" autocomplete="off" value="${esc(S.worker || "")}" placeholder="Name oder Kürzel"><label style="margin-top:14px">Interne Arbeit (eigene Firma, nicht verrechenbar)</label>${S.intern.map((x) => `<span class="cx">${esc(x)}<button class="x" data-act="intdel" data-c="${esc(x)}" aria-label="Entfernen">×</button></span>`).join("") || '<div class="mut">Noch nichts markiert.</div>'}<input data-f="intadd" list="dli" autocomplete="off" autocapitalize="words" placeholder="Name eingeben oder wählen …" style="margin-top:6px"><datalist id="dli">${[
       ...new Set(S.customers.map(baseOf)),
@@ -2791,7 +3133,7 @@ function viewSettings() {
         .join("") || '<p class="mut">Keine aktiven Kunden.</p>'
     }${
       S.archived.length
-        ? '<label style="margin-top:14px">Archivierte Kunden</label>' +
+        ? '<label style="margin-top:14px">Archivierte Kunden</label><div class="mut" style="font-size:.8rem">Endgültig löschen geht nur hier. Dabei gehen alle Zeiten und Stichworte des Kunden verloren. Wer nur nicht mehr angezeigt werden soll, bleibt archiviert.</div>' +
           [...S.archived]
             .sort(lc)
             .map(
@@ -2840,7 +3182,8 @@ function sheet(b, w, single) {
     });
   all.sort(srt);
   const nl = (c, f) => getN(w, c)[f].filter((x) => pdfNote(x, w)),
-    has = (c) => nl(c, "a").length || nl(c, "m").length || nl(c, "p").length;
+    pl = (c) => pendFor(c, w, pdfDays.length > 0),
+    has = (c) => nl(c, "a").length || nl(c, "m").length || pl(c).length;
   const locs = b ? locsOf(b, w).filter((c) => all.some((e) => e.c === c) || has(c)) : [],
     ml = locs.length > 1,
     loc = (c) => (c === b ? "" : c.slice(b.length + 2));
@@ -2849,17 +3192,35 @@ function sheet(b, w, single) {
     hk = kmSum(all) > 0,
     d = {};
   all.forEach((e) => (d[e.d] = d[e.d] || []).push(e));
-  const li = (a) =>
-    "<ul>" + a.map((x) => "<li>" + esc(x.t) + (x.d ? " (erledigt)" : "") + "</li>").join("") + "</ul>";
+  // Eine Stichwortliste. p = Pendenzen: ein Kästchen davor, mit Häkchen wenn erledigt
+  const li = (a, p) =>
+    `<ul${p ? ' class="pl"' : ""}>` +
+    a
+      .map(
+        (x) =>
+          "<li>" +
+          (p ? `<span class="bx${x.done ? " on" : ""}"></span>` : "") +
+          esc(x.t) +
+          (p && x.done && x.ed ? ` <span class="pn">(erledigt ${fd(x.ed)})</span>` : "") +
+          (p && x.from ? ` <span class="pn">(aus KW ${kw(x.from)})</span>` : "") +
+          "</li>",
+      )
+      .join("") +
+    "</ul>";
+  // Tages- und Phasen-Überschriften nur, wenn es bei diesem Standort mehrere Arbeitstage gibt
+  const sd = (c) => multiDay(all.filter((e) => e.c === c), [nl(c, "a"), nl(c, "m"), pl(c)]),
+    nh = (c, a, p) =>
+      noteGroups(c, a, sd(c))
+        .map((g) => (g.d ? `<div class="nd">${fd(g.d)}</div>` : "") + (g.p ? `<div class="np">${esc(g.p)}</div>` : "") + li(g.l, p))
+        .join("");
   const grp = (f, title) => {
-    const g = locs.filter((c) => nl(c, f).length);
+    const q = (c) => (f === "p" ? pl(c) : nl(c, f)),
+      g = locs.filter((c) => q(c).length);
     return g.length
       ? "<h3>" +
           title +
           "</h3>" +
-          g
-            .map((c) => (ml && loc(c) ? "<div><b>" + esc(loc(c)) + "</b></div>" : "") + li(nl(c, f)))
-            .join("")
+          g.map((c) => (ml && loc(c) ? "<div><b>" + esc(loc(c)) + "</b></div>" : "") + nh(c, q(c), f === "p")).join("")
       : "";
   };
   const orte = locs.map(loc).filter(Boolean);
@@ -3148,6 +3509,7 @@ document.addEventListener(
         if (!t.querySelector(".cb")) render();
       } else if (cOpen === t.dataset.c) cOpen = "";
     } else if (t.id === "op") opOpen = t.open;
+    else if (t.id === "od") odOpen = t.open;
     else if (t.id === "rq") rqOpen = t.open;
     else if (t.classList && t.classList.contains("ed")) {
       if (t.open) eo = t.dataset.id;
@@ -3182,7 +3544,8 @@ document.addEventListener("click", (ev) => {
     rn = "";
     mlast = "";
     mf = null;
-    mOpen = kvOpen = opOpen = false;
+    mOpen = kvOpen = opOpen = odOpen = false;
+    dl = null;
     eo = dOpen = cOpen = kvq = "";
   } else if (a === "selc") {
     S.sel = b.dataset.c;
@@ -3448,17 +3811,19 @@ document.addEventListener("click", (ev) => {
     });
     setUndo("Rückfahrt " + s0 + "–" + hm(tm(s0) + m) + " eingetragen" + (ad.short ? " (" + ad.short + ")" : ""), ad.undo);
   } else if (a === "rmc") {
-    const c = b.dataset.c,
-      n = S.entries.filter((e) => e.c === c).length;
-    if (
-      !confirm(
-        "«" +
-          c +
-          "» endgültig löschen?" +
-          (n ? "\n" + n + " Zeiteinträge und alle Stichworte dieses Kunden werden mitgelöscht." : ""),
-      )
-    )
-      return;
+    if (!S.archived.includes(b.dataset.c)) return;
+    dl = { c: b.dataset.c, typed: "", backed: false };
+    kvOpen = true;
+  } else if (a === "rmcx") {
+    dl = null;
+  } else if (a === "rmcbk") {
+    if (!dl) return;
+    saveBackupFile();
+    dl.backed = true;
+  } else if (a === "rmcgo") {
+    const c = b.dataset.c;
+    if (!dl || dl.c !== c || !dlOk() || !S.archived.includes(c)) return;
+    dl = null;
     const snap = JSON.stringify(S);
     S.customers = S.customers.filter((x) => x !== c);
     S.archived = S.archived.filter((x) => x !== c);
@@ -3506,7 +3871,13 @@ document.addEventListener("click", (ev) => {
     en = { w: b.dataset.w, c: b.dataset.c, l: b.dataset.l, i: +b.dataset.i };
   } else if (a === "nsave") {
     const v = b.closest(".add").querySelector("input,textarea").value.replace(/\s+/g, " ").trim();
-    if (v) getN(b.dataset.w, b.dataset.c)[b.dataset.l][+b.dataset.i].t = v;
+    const nx = getN(b.dataset.w, b.dataset.c)[b.dataset.l][+b.dataset.i],
+      nd = $("#nday");
+    if (v) nx.t = v;
+    if (nd && nd.value && nd.value !== nDay(nx)) {
+      nx.wd = nd.value;
+      delete nx.ws;
+    }
     en = null;
   } else if (a === "ncancel") {
     en = null;
@@ -3532,14 +3903,7 @@ document.addEventListener("click", (ev) => {
     });
     return;
   } else if (a === "bfile") {
-    const u = URL.createObjectURL(new Blob([backupText()], { type: "application/json" })),
-      l = document.createElement("a");
-    l.href = u;
-    l.download = "Rapport-Sicherung_" + today() + ".json";
-    document.body.appendChild(l);
-    l.click();
-    l.remove();
-    setTimeout(() => URL.revokeObjectURL(u), 5000);
+    saveBackupFile();
     b.textContent = "Datei gespeichert";
     return;
   } else if (a === "logodel") {
@@ -3656,9 +4020,12 @@ document.addEventListener("change", (ev) => {
   if (f === "ndone") {
     const x = getN(t.dataset.w, t.dataset.c).p[+t.dataset.i];
     x.d = t.checked ? 1 : 0;
+    if (x.d) x.ed = today();
+    else delete x.ed;
     if (x.d)
       setUndo("Pendenz erledigt", () => {
         x.d = 0;
+        delete x.ed;
       });
     save();
     render();
@@ -3762,6 +4129,12 @@ document.addEventListener("keydown", (ev) => {
 
 // Tippen: Suchfelder filtern sofort, Felder der gelben Karte speichern laufend
 document.addEventListener("input", (ev) => {
+  if (ev.target.id === "dl_t" && dl) {
+    dl.typed = ev.target.value;
+    const g = $("#dl_go");
+    if (g) g.disabled = !dlOk();
+    return;
+  }
   if (ev.target.id === "m_q") {
     $("#m_r").innerHTML = mChips($("#m_c").value, ev.target.value);
     return;
@@ -3781,7 +4154,7 @@ document.addEventListener("input", (ev) => {
         m.map(custChip).join("") ||
         (ev.target.value.trim()
           ? '<span class="mut">Kein Kunde gefunden.</span>'
-          : S.sel && !isInt(S.sel)
+          : S.sel && !isInt(S.sel) && !recentCusts().includes(S.sel)
             ? custChip(S.sel)
             : "");
     return;
