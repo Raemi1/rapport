@@ -1292,7 +1292,7 @@ details > summary {
 </style>
 </head>
 <body>
-<h1>Rapport <small class="mut" style="font-weight:400">v58</small></h1>
+<h1>Rapport <small class="mut" style="font-weight:400">v59</small></h1>
 <div id="app"></div><div id="print"></div>
 <script>
 /* ==========================================================================
@@ -1364,6 +1364,57 @@ function lsGet(k) {
   } catch (e) {
     return null;
   }
+}
+
+// Letzte Sicherung: nur das Datum, in einem eigenen Schlüssel (nicht in den Daten und nicht in der Sicherung selbst)
+const BKKEY = "rapport_bk";
+function bkDate() {
+  const v = lsGet(BKKEY);
+  return v && okDate(v) ? v : "";
+}
+function bkMark() {
+  try {
+    localStorage.setItem(BKKEY, today());
+  } catch (e) {}
+}
+// Ganze Tage seit dem Datum d
+const daysSince = (d) => Math.round((pd(today()) - pd(d)) / 864e5);
+// Sicherungsstand: warn = ab 7 Tagen ohne Sicherung, und es gibt Zeiten, die darin noch fehlen
+function bkState() {
+  const b = bkDate(),
+    es = S.entries;
+  if (!es.length) return { b, days: b ? daysSince(b) : null, warn: false };
+  const ref = b || es.reduce((m, e) => (e.d < m ? e.d : m), es[0].d),
+    days = daysSince(ref);
+  return { b, days: b ? days : null, since: days, warn: days >= 7 && es.some((e) => (b ? e.d > ref : e.d >= ref)) };
+}
+function bkText() {
+  const st = bkState();
+  if (!st.b) return st.warn ? "Noch nie gesichert. Die ersten Zeiten sind seit " + st.since + " Tagen auf diesem Handy." : "Noch nie gesichert.";
+  return "Zuletzt gesichert: " + (st.days === 0 ? "heute" : st.days === 1 ? "gestern" : "vor " + st.days + " Tagen") + " (" + fd(st.b) + ")";
+}
+// Hinweiskarte oben auf jedem Tab ausser «Mehr»
+function bkBanner() {
+  const st = bkState();
+  if (!st.warn || tab === "s") return "";
+  return `<div class="card" style="border-color:var(--bad)"><b style="color:var(--bad)">${esc(st.b ? "Seit " + st.days + " Tagen nicht gesichert." : "Noch nie gesichert.")}</b> Die Daten liegen nur auf diesem Handy.<div class="add" style="margin-top:8px"><button class="sec" data-act="tobk">Jetzt sichern</button></div></div>`;
+}
+// Für den Support: Zustand der App ohne Namen und ohne Zeiten
+let diagPers = "unbekannt";
+function diagText() {
+  const sm = document.querySelector("h1 small"),
+    st = bkState();
+  return [
+    "Rapport " + (sm ? sm.textContent : ""),
+    "Zeiteinträge: " + S.entries.length + " · Kunden: " + S.customers.length + " · archiviert: " + S.archived.length,
+    "Speicher: " + Math.round(used() / 1000) + " kB von rund " + LIMIT / 1000 + " kB",
+    "Letzte Sicherung: " + (st.b ? st.b + " (vor " + st.days + " Tagen)" : "nie"),
+    "Installiert: " + (isStandalone() ? "ja" : "nein") + " · Dauerhafter Speicher: " + diagPers,
+    "Tätigkeit läuft: " + (S.running ? "ja" : "nein"),
+    "Heute: " + today() + " · Zeitzone: " + (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return "?"; } })(),
+    "Bildschirm: " + window.innerWidth + "×" + window.innerHeight + " · Sprache: " + (navigator.language || "?"),
+    "Browser: " + (navigator.userAgent || "?"),
+  ].join("\n");
 }
 
 // Zähler: so viele Einträge hat norm() zuletzt ausgelassen
@@ -1827,7 +1878,8 @@ let mOpen = false,
   mf = null,
   mlast = "",
   mfocus = false,
-  goC = false;
+  goC = false,
+  goBk = false;
 
 // «Rückgängig» und welche Felder gerade aufgeklappt sind (Pendenzen, Tag, Kunde)
 let undo = null,
@@ -3069,6 +3121,7 @@ function saveBackupFile() {
   l.click();
   l.remove();
   setTimeout(() => URL.revokeObjectURL(u), 5000);
+  bkMark();
 }
 
 // Kunde endgültig löschen: gleicher Name? (Gross/Klein, doppelte Leerzeichen und Leerzeichen am Rand zählen nicht)
@@ -3121,7 +3174,7 @@ function viewSettings() {
             .join("")}</select>`
         : ""
     }<label class="fbtn" style="margin-top:8px">${S.logo ? "Logo wechseln" : "Logo wählen"}<input type="file" data-f="logo" accept="image/*" class="vh" aria-label="Logo wählen"></label><div class="mut" style="font-size:.8rem;margin-top:6px">Erscheint oben rechts auf dem Einzelausdruck eines Kunden. Das Bild wird verkleinert gespeichert.</div></div>` +
-    `<div class="card"><h2>Datensicherung</h2><p class="mut">Sichert alle Kunden, Zeiten, Stichworte und Einstellungen. Die Datei oder den Text ausserhalb des Handys aufbewahren.</p><div class="add" style="flex-wrap:wrap;margin-top:0"><button class="sec" data-act="bfile">Sicherung als Datei</button><button class="sec" data-act="backup">Sicherung als Text</button></div><label style="margin-top:14px">Wiederherstellen</label><div class="add" style="margin-top:4px"><label class="fbtn">Sicherung aus Datei<input type="file" data-f="bload" accept=".json,.txt,application/json,text/plain" class="vh" aria-label="Sicherung laden"></label></div><div class="mut" style="font-size:.8rem;margin-top:6px">Oder den Sicherungstext hier einfügen:</div><textarea id="backuptext" style="margin-top:6px" placeholder="Sicherungstext"></textarea><button class="sec" style="margin-top:6px" data-act="restore">Sicherung einlesen</button></div>` +
+    `<div class="card" id="bkc"><h2>Datensicherung</h2>${(() => { const st = bkState(); return `<div style="margin-bottom:6px;${st.warn ? "font-weight:700;color:var(--bad)" : "color:var(--mut)"}">${esc(bkText())}</div>`; })()}<p class="mut">Sichert alle Kunden, Zeiten, Stichworte und Einstellungen. Die Datei oder den Text ausserhalb des Handys aufbewahren.</p><div class="add" style="flex-wrap:wrap;margin-top:0"><button class="sec" data-act="bfile">Sicherung als Datei</button><button class="sec" data-act="backup">Sicherung als Text</button></div><label style="margin-top:14px">Wiederherstellen</label><div class="add" style="margin-top:4px"><label class="fbtn">Sicherung aus Datei<input type="file" data-f="bload" accept=".json,.txt,application/json,text/plain" class="vh" aria-label="Sicherung laden"></label></div><div class="mut" style="font-size:.8rem;margin-top:6px">Oder den Sicherungstext hier einfügen:</div><textarea id="backuptext" style="margin-top:6px" placeholder="Sicherungstext"></textarea><button class="sec" style="margin-top:6px" data-act="restore">Sicherung einlesen</button></div>` +
     storeCard() +
     `<details class="card" id="kv" ${kvOpen ? "open" : ""}><summary><b>Kunden verwalten</b></summary>${S.customers.length + S.archived.length > 5 ? `<input id="kvsearch" type="search" autocomplete="off" enterkeyhint="search" value="${esc(kvq)}" placeholder="Kunde suchen …" style="margin:8px 0 2px">` : ""}${
       [...S.customers]
@@ -3142,7 +3195,8 @@ function viewSettings() {
             )
             .join("")
         : ""
-    }</details>`
+    }</details>` +
+    `<div class="card"><h2>Version und Diagnose</h2><div class="mut" style="margin-bottom:6px">Bei einem Problem diesen Text kopieren und mitschicken. Er enthält keine Namen und keine Zeiten.</div><textarea id="diag" readonly rows="8" style="font-size:.8rem" aria-label="Diagnose">${esc(diagText())}</textarea><div class="add" style="margin-top:8px"><button class="sec" data-act="diag">Diagnose kopieren</button></div></div>`
   );
 }
 
@@ -3435,6 +3489,7 @@ function render0() {
     (us > LIMIT * 0.8
       ? `<div class="card" style="border-color:var(--bad);color:var(--bad)"><b>Speicher zu ${Math.round((us / LIMIT) * 100)} % voll.</b> Unter «Mehr» eine Sicherung erstellen und alte Daten löschen.</div>`
       : "") +
+    bkBanner() +
     runCard() +
     (tab === "e"
       ? welcomeCard() + viewEntry()
@@ -3460,6 +3515,11 @@ function render0() {
   if (goC) {
     goC = false;
     const x = $("details.cd[open]");
+    if (x && x.scrollIntoView) x.scrollIntoView();
+  }
+  if (goBk) {
+    goBk = false;
+    const x = $("#bkc");
     if (x && x.scrollIntoView) x.scrollIntoView();
   }
 }
@@ -3522,7 +3582,7 @@ document.addEventListener(
 // Antippen: jeder Knopf trägt im HTML data-act="…". Hier steht, was die Aktion tut.
 // Suchen nach: a === "name". Die wichtigsten Aktionen:
 //   tab Tab wechseln · selc Kunde wählen · startA/startF/startZ/pause Tätigkeit starten · stop Stopp
-//   arrived Angekommen · nextseg Nächster Abschnitt · finish Abschluss · backsame/backadd Rückfahrt
+//   arrived Angekommen · nextseg Nächster Abschnitt · finish Abschluss · tobk zur Sicherung (Tab «Mehr») · diag Diagnose kopieren · backsame/backadd Rückfahrt
 //   madd Eintrag nachtragen · msel Kunde im Nachtrag · tt Arbeit↔Fahrt · del Eintrag löschen · undo Rückgängig
 //   nadd/nedit/nsave/ncancel/ndel Stichworte · addcust/rnedit/rnsave/delc/unc/rmc Kunden
 //   pdfk/pdfw/pdfa PDF (ein Kunde / Wochenübersicht / alle Kunden) · pdtoggle/pdfday/pdfdayx Tage für die Nachlieferung · exp/copy Rapport als Text · bfile/backup/restore Sicherung · clean alte Daten löschen
@@ -3537,8 +3597,9 @@ document.addEventListener("click", (ev) => {
     mPick(b.dataset.c);
     return;
   }
-  if (a === "tab") {
-    tab = b.dataset.v;
+  if (a === "tab" || a === "tobk") {
+    tab = a === "tobk" ? "s" : b.dataset.v;
+    goBk = a === "tobk";
     exp = "";
     en = null;
     rn = "";
@@ -3895,9 +3956,16 @@ document.addEventListener("click", (ev) => {
       b.textContent = ok ? "Kopiert" : "Bitte von Hand kopieren";
     });
     return;
+  } else if (a === "diag") {
+    const t = $("#diag");
+    copyText(t.value, t).then((ok) => {
+      b.textContent = ok ? "Kopiert" : "Bitte von Hand kopieren";
+    });
+    return;
   } else if (a === "backup") {
     const ta = $("#backuptext");
     ta.value = backupText();
+    bkMark();
     copyText(ta.value, ta).then((ok) => {
       b.textContent = ok ? "Erstellt und kopiert" : "Erstellt, Text unten von Hand kopieren";
     });
@@ -4255,6 +4323,14 @@ window.addEventListener("appinstalled", () => {
   if (tab === "s") render();
 });
 if (isStandalone() && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if (navigator.storage && navigator.storage.persisted)
+  navigator.storage
+    .persisted()
+    .then((v) => {
+      diagPers = v ? "ja" : "nein";
+      if (tab === "s") render();
+    })
+    .catch(() => {});
 if ("serviceWorker" in navigator && isWeb()) {
   navigator.serviceWorker
     .register("sw.js")
