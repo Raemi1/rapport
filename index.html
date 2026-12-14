@@ -33,6 +33,11 @@
   --extra-tx: #285943;
   --internal: #eef1f4;
   --internal-tx: #596575;
+  --iy: #fbf3cf;
+  --iy-bd: #d9b530;
+  --iy-tx: #5a4600;
+  --iy-on: #d9b530;
+  --iy-onx: #2b2200;
   --travel: #e7edf5;
   --pause: #f7eadf;
   --travel-bar: #9db4d6;
@@ -57,6 +62,11 @@
     --extra-tx: #c5e6d4;
     --internal: #303945;
     --internal-tx: #c2ccd8;
+    --iy: #4a4012;
+    --iy-bd: #b8962a;
+    --iy-tx: #f0e3a0;
+    --iy-on: #d9b530;
+    --iy-onx: #1f1900;
     --travel: #29394d;
     --pause: #49372d;
     --travel-bar: #5f7aa8;
@@ -78,6 +88,11 @@
   --extra-tx: #c5e6d4;
   --internal: #303945;
   --internal-tx: #c2ccd8;
+  --iy: #4a4012;
+  --iy-bd: #b8962a;
+  --iy-tx: #f0e3a0;
+  --iy-on: #d9b530;
+  --iy-onx: #1f1900;
   --travel: #29394d;
   --pause: #49372d;
   --travel-bar: #5f7aa8;
@@ -706,6 +721,7 @@ label.pc {
   left: -10000px;
   top: 0;
   width: 186mm;
+  overflow: hidden;
   visibility: hidden;
   -webkit-text-size-adjust: none;
   text-size-adjust: none;
@@ -772,6 +788,176 @@ label.pc {
   box-shadow:
     0 0 0 2px var(--card),
     0 0 0 5px var(--internal-tx);
+}
+/* v60 Test: Tab-Leiste unten, schmale Stopp-Leiste, Kunden-Raster */
+:root {
+  --tabh: 69px;
+}
+html {
+  scroll-padding-bottom: calc(var(--tabh) + 90px);
+}
+body {
+  padding-bottom: calc(var(--tabh) + 48px + env(safe-area-inset-bottom, 0px));
+}
+body.hasnow {
+  padding-bottom: calc(var(--tabh) + 116px + env(safe-area-inset-bottom, 0px));
+}
+.tabs {
+  position: fixed;
+  top: auto;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -1px 0 var(--bd);
+  z-index: 30;
+}
+.tabs .seg {
+  max-width: 536px;
+  margin: 0 auto;
+}
+.tabs button {
+  padding: 13px 0;
+}
+body .undo {
+  bottom: calc(var(--tabh) + 14px + env(safe-area-inset-bottom, 0px));
+  z-index: 31;
+}
+body .run button.stop[data-act="stop"] {
+  bottom: calc(var(--tabh) + 10px + env(safe-area-inset-bottom, 0px));
+}
+.nowbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tabh) + env(safe-area-inset-bottom, 0px));
+  z-index: 29;
+  background: var(--run);
+  color: var(--runx);
+  border-top: 1px solid var(--bd);
+  padding: 8px 12px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.nowbar .nb {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  padding: 4px 0;
+}
+.nowbar .nb b {
+  display: block;
+}
+.nowbar button.stop {
+  width: auto;
+  margin: 0;
+  padding: 14px 26px;
+}
+.kgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.chip.tile {
+  text-align: left;
+  min-width: 0;
+  padding: 10px 12px;
+}
+.chip.tile .tn {
+  font-weight: 700;
+}
+.chip.tile .to {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 400;
+  opacity: 0.85;
+}
+.rowlink {
+  width: 100%;
+  background: transparent;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+.card.st {
+  border-left-width: 4px;
+}
+.card.st.warn {
+  border-left-color: var(--bad);
+}
+.card.st.ok {
+  border-left-color: var(--ink);
+}
+.kd {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 6px;
+  flex: 0 0 auto;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+button.strip {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 12px;
+  background: var(--card);
+}
+.extra-actions .chip {
+  background: var(--card);
+  border-color: var(--bd);
+  color: var(--tx);
+}
+.chips .chip.int {
+  background: var(--iy);
+  border-color: var(--iy-bd);
+  color: var(--iy-tx);
+}
+.chips .chip.int.on,
+.chips .chip.int.cust.on {
+  background: var(--iy-on);
+  border-color: var(--iy-on);
+  color: var(--iy-onx);
+}
+.chips .chip.int.cust.on {
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 5px var(--iy-on);
+}
+.tl-b i.bl {
+  color: #fff;
+  font-size: 0.68rem;
+  font-style: normal;
+  line-height: 20px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.pg .kd {
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+}
+.pg .ptl-b i.bl {
+  color: #fff;
+  font-weight: 600;
+  font-size: 8.5pt;
+  font-style: normal;
+  line-height: 5mm;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
 }
 .kv {
   padding: 10px 0;
@@ -1083,7 +1269,7 @@ details > summary {
   color: #444;
   font-size: 0.9em;
 }
-/* Kästchen vor einer Pendenz: leer = offen, mit Häkchen = erledigt (aus Rahmen gezeichnet, damit keine Schrift dafür nötig ist) */
+/* Kästchen vor einer offenen Pendenz (aus Rahmen gezeichnet, damit keine Schrift dafür nötig ist) */
 .pg .bx {
   display: inline-block;
   position: relative;
@@ -1093,17 +1279,6 @@ details > summary {
   border: 0.35mm solid #000;
   margin-right: 2mm;
   vertical-align: -0.6mm;
-}
-.pg .bx.on::after {
-  content: "";
-  position: absolute;
-  left: 0.85mm;
-  top: -0.35mm;
-  width: 1.1mm;
-  height: 2.4mm;
-  border: solid #000;
-  border-width: 0 0.5mm 0.5mm 0;
-  transform: rotate(45deg);
 }
 .pg table.wrap > tbody > tr,
 .pg table.wrap > tfoot > tr {
@@ -1279,6 +1454,7 @@ details > summary {
   #print {
     position: static;
     width: auto;
+    overflow: visible;
     visibility: visible;
   }
   html,
@@ -1292,7 +1468,7 @@ details > summary {
 </style>
 </head>
 <body>
-<h1>Rapport <small class="mut" style="font-weight:400">v59</small></h1>
+<h1>Rapport <small class="mut" style="font-weight:400">v61</small></h1>
 <div id="app"></div><div id="print"></div>
 <script>
 /* ==========================================================================
@@ -1879,7 +2055,8 @@ let mOpen = false,
   mlast = "",
   mfocus = false,
   goC = false,
-  goBk = false;
+  goBk = false,
+  kcq = "";
 
 // «Rückgängig» und welche Felder gerade aufgeklappt sind (Pendenzen, Tag, Kunde)
 let undo = null,
@@ -2122,6 +2299,8 @@ function getN(w, c) {
         .filter(Boolean)
         .map((t) => ({ t, d: 0 }));
     if (!Array.isArray(n[f])) n[f] = [];
+    // Leere oder fremde Einträge entfernen (am Platz, damit «Rückgängig» dieselbe Liste behält)
+    for (let j = n[f].length - 1; j >= 0; j--) if (!n[f][j] || typeof n[f][j] !== "object") n[f].splice(j, 1);
   }
   return n;
 }
@@ -2203,9 +2382,10 @@ function noteGroups(c, items, multi) {
   return out;
 }
 
-// Pendenzen eines Kunden für den Rapport einer Woche: die der Woche und die, die in dieser Woche erledigt wurden.
-// Ergebnis: Kopien mit done (Häkchen im Kästchen) und from (Woche, aus der sie stammen, sonst ""). Eine Pendenz, die erst
-// nach dieser Woche erledigt wurde, ist im Rapport dieser Woche noch offen. nach = Nachlieferung (nur gewählte Tage)
+// Pendenzen eines Kunden für den Rapport einer Woche: nur die offenen, die in dieser Woche notiert wurden.
+// Erledigte stehen nur in der App (unter «Erledigte Pendenzen», dort auch zum Löschen). Eine Pendenz, die erst
+// nach dieser Woche erledigt wurde, war am Ende dieser Woche noch offen und kommt darum noch auf den Rapport.
+// nach = Nachlieferung (nur gewählte Tage)
 function pendFor(c, w, nach) {
   const e6 = addDays(w, 6),
     out = [];
@@ -2213,15 +2393,12 @@ function pendFor(c, w, nach) {
     .sort()
     .forEach((k) => {
       const i = k.indexOf("|"),
-        ww = k.slice(0, i),
         l = S.notes[k].p;
-      if (k.slice(i + 1) !== c || !Array.isArray(l)) return;
+      if (k.slice(0, i) !== w || k.slice(i + 1) !== c || !Array.isArray(l)) return;
       l.forEach((x) => {
-        if (ww === w) {
-          if (nach && !pdfNote(x, w)) return;
-          out.push({ ...x, done: !!x.d && !(x.ed && x.ed > e6), from: "" });
-        } else if (x.d && x.ed && x.ed >= w && x.ed <= e6 && (!nach || x.ed >= pdfDays[0]))
-          out.push({ ...x, wd: "", dt: "", ws: "", done: true, from: ww });
+        if (x.d && !(x.ed && x.ed > e6)) return;
+        if (nach && !pdfNote(x, w)) return;
+        out.push({ ...x, done: false, from: "" });
       });
     });
   return out;
@@ -2239,8 +2416,7 @@ function txtList(title, c, items, multi, line) {
       .join("\n")
   );
 }
-const pLine = (x) =>
-  "- [" + (x.done ? "x" : " ") + "] " + x.t + (x.done && x.ed ? " (erledigt " + fd(x.ed) + ")" : "") + (x.from ? " (aus KW " + kw(x.from) + ")" : "");
+const pLine = (x) => "- [ ] " + x.t;
 
 // Kürzt diktierten Text in allen drei Stichwortlisten: «zwei Stück Rohr Durchmesser zwanzig mal drei Meter»
 // wird zu «2 Stk. Rohr Ø 20 × 3 m». Einheiten werden nur direkt nach einer Zahl gekürzt, «Durchmesser» nur vor einer Zahl,
@@ -2414,7 +2590,7 @@ function doneCard() {
   const key = (o) => o.x.ed || nDay(o.x) || o.w,
     show = all.sort((a, b) => (key(a) < key(b) ? 1 : key(a) > key(b) ? -1 : 0)).slice(0, 100),
     cs = [...new Set(show.map((o) => o.c))].sort();
-  return `<details class="card" id="od" ${odOpen ? "open" : ""}><summary><b>Erledigte Pendenzen</b> · ${all.length} · alle Kunden</summary>${cs
+  return `<details class="card" id="od" ${odOpen ? "open" : ""}><summary><b>Erledigte Pendenzen</b> · ${all.length} · alle Kunden</summary><div class="mut" style="font-size:.8rem;margin:6px 0">Erledigte stehen nur hier, nicht auf dem Rapport. Mit × löschen.</div>${cs
     .map(
       (c) =>
         `<label class="pc">${esc(c)}</label>` +
@@ -2422,11 +2598,11 @@ function doneCard() {
           .filter((o) => o.c === c)
           .map(
             ({ w, j, x }) =>
-              `<div class="li"><input type="checkbox" checked data-f="ndone" data-w="${esc(w)}" data-c="${esc(c)}" data-i="${j}" aria-label="wieder öffnen"><span class="dn">${esc(x.t)} <small class="mut">notiert ${esc(nDay(x) ? fd(nDay(x)) : "KW " + kw(w))}${x.ed ? " · erledigt " + esc(fd(x.ed)) : ""}</small></span></div>`,
+              `<div class="li"><input type="checkbox" checked data-f="ndone" data-w="${esc(w)}" data-c="${esc(c)}" data-i="${j}" aria-label="wieder öffnen"><span class="dn">${esc(x.t)} <small class="mut">notiert ${esc(nDay(x) ? fd(nDay(x)) : "KW " + kw(w))}${x.ed ? " · erledigt " + esc(fd(x.ed)) : ""}</small></span><button class="x" data-act="ndel" data-w="${esc(w)}" data-c="${esc(c)}" data-i="${j}" data-l="p" aria-label="Entfernen">×</button></div>`,
           )
           .join(""),
     )
-    .join("")}${all.length > 100 ? `<div class="mut" style="margin-top:8px">${all.length - 100} ältere nicht angezeigt.</div>` : ""}</details>`;
+    .join("")}${all.length > 100 ? `<div class="mut" style="margin-top:8px">${all.length - 100} ältere nicht angezeigt.</div>` : ""}<div class="add" style="margin-top:10px"><button class="sec" data-act="ndelall">Alle erledigten löschen</button></div></details>`;
 }
 
 
@@ -2435,6 +2611,14 @@ function doneCard() {
    ========================================================================== */
 
 // Ein Kunden-Knopf für die Auswahl im Tab «Erfassen»
+// Ort eines Kunden: der Teil nach dem ersten Komma («Müller, Bern» gibt «Bern»)
+const ortOf = (c) => {
+  const b = baseOf(c);
+  return String(c || "").length > b.length + 2 ? c.slice(b.length + 2) : "";
+};
+// Kunden-Feld im Raster «Zuletzt»: Name, darunter der Ort; Farbpunkt wie in der Zeitleiste dieser Woche
+const custTile = (c) =>
+  `<button class="chip cust tile ${isInt(c) ? "int " : ""}${S.sel === c ? "on" : ""}" aria-pressed="${S.sel === c}" data-act="selc" data-c="${esc(c)}">${kcMap[c] ? `<i class="kd" style="background:${kcMap[c]}"></i>` : ""}<span class="tn">${esc(baseOf(c))}</span>${ortOf(c) ? `<span class="to">${esc(ortOf(c))}</span>` : ""}</button>`;
 const custChip = (c) =>
   `<button class="chip cust ${isInt(c) ? "int " : ""}${S.sel === c ? "on" : ""}" aria-pressed="${S.sel === c}" data-act="selc" data-c="${esc(c)}">${esc(c)}</button>`;
 
@@ -2697,6 +2881,27 @@ const tlCol = (e) => {
   return "background:" + kcOf(e.c) + (e.t === "F" ? ";opacity:.42" : "");
 };
 
+// Initialen eines Kunden: erster Buchstabe des ersten und des letzten Wortes («Hans Müller» gibt «HM», «Müller» gibt «M»).
+// Rechtsformen und Bindewörter zählen nicht («Meier AG» gibt «M», «Frei Haustechnik AG» gibt «FH»)
+const RECHTSFORM = /^(ag|gmbh|sa|sàrl|sarl|kg|ltd|inc|co\.?|&|\+|und)$/i;
+function initOf(c) {
+  const letter = (w) => (w.match(/\p{L}/u) || [""])[0].toLocaleUpperCase("de-CH"),
+    ws = baseOf(c)
+      .split(/\s+/)
+      .filter((w) => letter(w) && !RECHTSFORM.test(w));
+  return ws.length ? letter(ws[0]) + (ws.length > 1 ? letter(ws[ws.length - 1]) : "") : "";
+}
+
+// Beschriftung eines Balkens: die Initialen des Kunden, nur wenn sie ganz hineinpassen.
+// Nur Arbeit und Zusatz, nie Fahrt oder Pause. span = Minuten der Zeitleiste, px = Breite des Balkens, cw = Breite eines Zeichens
+function barLbl(v, span, px, cw) {
+  const e = v.e;
+  if (!e.c || (e.t !== "A" && e.t !== "Z")) return "";
+  const t = initOf(e.c);
+  return t && t.length * cw + 8 <= ((v.b - v.a) / span) * px ? t : "";
+}
+const lblStyle = (e) => (isInt(e.c) ? ";color:#2b2200" : "");
+
 // Zeichnet die Zeitleiste. list = Tage lassen sich aufklappen (Tab Woche)
 function timeline(days, list) {
   const D = days.map(([lab, es, tot, dt]) => ({ lab, tot, dt, ...tlData(es) })).filter((x) => x.iv.length);
@@ -2706,16 +2911,16 @@ function timeline(days, list) {
   if (hi - lo < 240) hi = Math.min(1440, lo + 240);
   if (hi - lo < 240) lo = hi - 240;
   const P = (m) => (((m - lo) / (hi - lo)) * 100).toFixed(2),
-    seg = (a, b, st, cls) =>
-      `<i ${cls ? `class="${cls}" ` : ""}style="left:${P(a)}%;width:${P(b - a + lo)}%;${st || ""}"></i>`,
+    seg = (a, b, st, cls, txt) =>
+      `<i ${cls || txt ? `class="${cls || ""}${txt ? " bl" : ""}" ` : ""}style="left:${P(a)}%;width:${P(b - a + lo)}%;${st || ""}">${txt ? esc(txt) : ""}</i>`,
     step = hi - lo > 480 ? 120 : 60,
     ax = [];
   for (let m = lo; m <= hi; m += step) ax.push(`<span style="left:${P(m)}%">${m / 60}</span>`);
   if (D[0].dt) kcBuild(monday(D[0].dt)); // Tab «Heute» übergibt kein Datum; dort hat viewToday die Farben schon gesetzt
   const leg = list
     ? `<div class="tl-l">${[
-        ["Arbeit", "background:" + KC[0]],
-        ["Fahrt", "background:" + KC[0] + ";opacity:.42"],
+        ["Arbeit (Farbe und Initialen je Kunde)", "background:" + KC[0]],
+        ["Fahrt (heller)", "background:" + KC[0] + ";opacity:.42"],
         ["Intern", TL.I],
         ["Pause", TL.P],
       ]
@@ -2724,7 +2929,7 @@ function timeline(days, list) {
     : "";
   return `<div class="tl">${leg}<div class="tl-ax">${ax.join("")}</div>${D.map(
     (x) =>
-      `${list ? `<details class="tld" data-d="${esc(x.dt)}" ${dOpen === x.dt ? "open" : ""}><summary class="tl-r">` : '<div class="tl-r">'}<span class="tl-d">${x.lab}</span><div class="tl-b">${x.iv.map((v) => seg(v.a, v.b, tlCol(v.e))).join("")}${x.gaps.map((g) => seg(g[0], g[1], "", "tl-g")).join("")}${x.ov.map((g) => seg(g[0], g[1], "", "tl-o")).join("")}</div><b class="tl-t">${fmt(sum(x.tot))}</b>${
+      `${list ? `<details class="tld" data-d="${esc(x.dt)}" ${dOpen === x.dt ? "open" : ""}><summary class="tl-r">` : '<div class="tl-r">'}<span class="tl-d">${x.lab}</span><div class="tl-b">${x.iv.map((v) => { const t = barLbl(v, hi - lo, 230, 6.6); return seg(v.a, v.b, tlCol(v.e) + (t ? lblStyle(v.e) : ""), "", t); }).join("")}${x.gaps.map((g) => seg(g[0], g[1], "", "tl-g")).join("")}${x.ov.map((g) => seg(g[0], g[1], "", "tl-o")).join("")}</div><b class="tl-t">${fmt(sum(x.tot))}</b>${
         list
           ? `</summary><div class="tl-e">${[...x.tot]
               .sort(srt)
@@ -2760,6 +2965,15 @@ function dayCard(es) {
 }
 
 
+// Auf Tabs ausser «Jetzt» genügt bei Arbeit, Zusatzarbeit und Pause eine schmale feste Leiste mit Stopp.
+// Fahrt (Kilometer) und interne Arbeit (Beschrieb) brauchen weiter die volle Karte.
+function nowBar() {
+  const r = S.running;
+  if (!r || tab === "e") return "";
+  if (r.t === "F" || (isInt(r.c) && r.t !== "Z")) return "";
+  return `<div class="nowbar"><button class="nb" data-act="tab" data-v="e"><b>${esc(typeName(r))}${r.c ? " · " + esc(r.c) : ""}</b><span>seit ${r.d !== today() ? fd(r.d) + " " : ""}${esc(r.s)}<span id="tmr"></span></span></button><button class="stop" data-act="stop">${r.t === "P" ? "Pause beenden" : "Stopp"}</button></div>`;
+}
+
 // Die gelbe Karte der laufenden Tätigkeit, steht auf jedem Tab zuoberst
 function runCard() {
   const r = S.running;
@@ -2769,7 +2983,7 @@ function runCard() {
     tab === "e"
       ? `<div class="nx">${S.sel && S.sel !== r.c ? `<label style="color:inherit">Nächste Tätigkeit für ${esc(S.sel)}</label>` : ""}${bigButtons()}</div>`
       : "";
-  return `<div class="card run"><b>${esc(typeName(r))}${r.c ? " · " + esc(r.c) : ""}</b> seit ${r.d !== today() ? fd(r.d) + " " : ""}${esc(r.s)}<span id="tmr"></span>${sw}${isInt(r.c) && r.t !== "Z" ? `<label style="color:inherit">Was wird gemacht?</label><input id="rdet" value="${esc(r.detail || "")}" placeholder="Beschrieb für diesen Abschnitt" enterkeyhint="done"><button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:8px" data-act="nextseg">Nächster Abschnitt (neuer Beschrieb)</button>` : ""}${r.t === "F" ? `<label style="color:inherit">Kilometer (optional)</label><input id="rkm" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.km || "")}" placeholder="km"><label class="an" style="color:inherit;margin-top:8px"><input id="ran" type="checkbox" ${r.a ? "checked" : ""}> mit Anhänger</label><button class="stop" style="background:var(--ink);color:var(--inkx)" data-act="arrived">Angekommen: Arbeit starten</button>` : ""}${r.c && !isInt(r.c) ? (tab === "e" ? quickNote(r.c, monday(r.d), 1) : `<details id="rq" ${rqOpen ? "open" : ""} style="margin-top:6px"><summary>Notiz erfassen</summary>${quickNote(r.c, monday(r.d), 1)}</details>`) : ""}${r.c && !isInt(r.c) && (r.t === "A" || r.t === "Z") ? `<button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:10px" data-act="finish" data-c="${esc(baseOf(r.c))}">Abschluss: Rückfahrt und Rapport</button>` : ""}<button class="stop" data-act="stop">${r.t === "P" ? (S.resume ? "Pause beenden, weiter mit " + esc(typeName(S.resume)) + (S.resume.c ? " · " + esc(S.resume.c) : "") : "Pause beenden") : "Stopp"}</button></div>`;
+  return `<div class="card run"><b>${esc(typeName(r))}${r.c ? " · " + esc(r.c) : ""}</b> seit ${r.d !== today() ? fd(r.d) + " " : ""}${esc(r.s)}<span id="tmr"></span>${sw}${isInt(r.c) && r.t !== "Z" ? `<label style="color:inherit">Was wird gemacht?</label><input id="rdet" value="${esc(r.detail || "")}" placeholder="Beschrieb für diesen Abschnitt" enterkeyhint="done"><button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:8px" data-act="nextseg">Nächster Abschnitt (neuer Beschrieb)</button>` : ""}${r.t === "F" ? `<label style="color:inherit">Kilometer (optional)</label><input id="rkm" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.km || "")}" placeholder="km"><label class="an" style="color:inherit;margin-top:8px"><input id="ran" type="checkbox" ${r.a ? "checked" : ""}> mit Anhänger</label><button class="stop" style="background:var(--ink);color:var(--inkx)" data-act="arrived">Angekommen: Arbeit starten</button>` : ""}${r.c && !isInt(r.c) ? (tab === "e" ? quickNote(r.c, monday(r.d), 1) : `<details id="rq" ${rqOpen ? "open" : ""} style="margin-top:6px"><summary>Notiz erfassen</summary>${quickNote(r.c, monday(r.d), 1)}</details>`) : ""}${r.c && !isInt(r.c) && (r.t === "A" || r.t === "Z") ? `<button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:10px" data-act="finish" data-c="${esc(baseOf(r.c))}">Beim Kunden fertig<small style="display:block;font-weight:400">Rückfahrt eintragen, Rapport zeigen</small></button>` : ""}<button class="stop" data-act="stop">${r.t === "P" ? (S.resume ? "Pause beenden, weiter mit " + esc(typeName(S.resume)) + (S.resume.c ? " · " + esc(S.resume.c) : "") : "Pause beenden") : "Stopp"}</button></div>`;
 }
 
 
@@ -2795,16 +3009,20 @@ function viewEntry() {
     ints = S.customers.filter(isInt).sort(lc),
     others = S.customers.filter((c) => !isInt(c) && !quick.includes(c)).sort(lc);
   const chip = custChip;
+  kcBuild(monday(today()));
   let h = '<div class="card"><h2>Kunde</h2>';
   if (ints.length) h += `<div class="chips">${ints.map(chip).join("")}</div>`;
-  if (quick.length) h += `<label>Zuletzt</label><div class="chips">${quick.map(chip).join("")}</div>`;
+  if (quick.length) h += `<label>Zuletzt</label><div class="kgrid">${quick.map(custTile).join("")}</div>`;
   if (others.length)
     h += `<label>Kunde suchen</label><input id="csearch" type="search" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Name oder Ort eintippen …"><div id="cres" class="chips" style="margin-top:8px">${others.includes(S.sel) ? chip(S.sel) : ""}</div>`;
   if (!S.customers.length) h += '<span class="mut">Noch kein Kunde.</span>';
   h += `<details style="margin-top:8px"><summary>Neuer Kunde</summary>${newCust("q")}</details>`;
   // Läuft eine Tätigkeit, stehen die drei Knöpfe oben in der gelben Karte (runCard), sonst hier unter der Kundenwahl
   if (!r) h += bigButtons();
-  h += `<details ${r && r.t === "Z" ? "open" : ""}><summary><b>Zusatzarbeit beim Kunden</b></summary><div class="chips extra-actions" style="margin-top:8px">${EXTRA.map((x) => `<button class="chip${cur("Z", x)}" data-act="startZ" data-detail="${esc(x)}" ${S.sel ? "" : "disabled"}>${esc(x)}</button>`).join("")}</div></details></div>`;
+  h += `<details ${r && r.t === "Z" ? "open" : ""}><summary><b>Weitere Tätigkeiten</b></summary><div class="chips extra-actions" style="margin-top:8px">${EXTRA.map((x) => `<button class="chip${cur("Z", x)}" data-act="startZ" data-detail="${esc(x)}" ${S.sel ? "" : "disabled"}>${esc(x)}</button>`).join("")}</div></details></div>`;
+  const te = S.entries.filter((e) => e.d === today());
+  if (te.length)
+    h += `<button class="sec strip" data-act="tab" data-v="h"><span>Heute ${fmt(sum(te))}${kmSum(te) ? " · " + km(kmSum(te)) : ""}</span><span>Liste ›</span></button>`;
   if (!r && S.sel)
     h += `<div class="card"><b>${esc(S.sel)}</b>${quickNote(S.sel, monday(today()))}<button class="sec" style="width:100%;margin-top:10px" data-act="gonach">Zeit nachtragen für ${esc(baseOf(S.sel))}</button></div>`;
   return h;
@@ -2937,16 +3155,80 @@ function expText0(c) {
 }
 
 // Baut den Tab «Woche»
+// Lücken und Überschneidungen der Woche
+function weekIssues(es) {
+  const d = {};
+  es.forEach((e) => (d[e.d] = d[e.d] || []).push(e));
+  let gaps = 0,
+    ov = 0;
+  Object.keys(d).forEach((k) => {
+    const t = tlData(d[k]);
+    gaps += t.gaps.length;
+    ov += t.ov.length;
+  });
+  return { gaps, ov };
+}
+
+// Statuskarte: was vor dem Abschluss der Woche noch zu prüfen ist
+function statusCard(es) {
+  if (!es.length) return "";
+  const st = weekIssues(es),
+    np = openPendCount(),
+    parts = [];
+  if (st.gaps) parts.push(st.gaps + (st.gaps === 1 ? " Lücke" : " Lücken"));
+  if (st.ov) parts.push(st.ov + (st.ov === 1 ? " Überschneidung" : " Überschneidungen"));
+  if (np) parts.push(np + (np === 1 ? " offene Pendenz" : " offene Pendenzen"));
+  return parts.length
+    ? `<div class="card st warn"><b>Zu prüfen:</b> ${parts.join(" · ")}<div class="mut" style="font-size:.8rem;margin-top:4px">${[st.gaps || st.ov ? "Rot markiert unter «Tage»." : "", np ? "Pendenzen weiter unten." : ""].filter(Boolean).join(" ")}</div></div>`
+    : '<div class="card st ok"><b>Bereit zum Abschluss.</b> Keine Lücken, keine Überschneidungen, keine offenen Pendenzen.</div>';
+}
+
+// Kundenliste der Woche: Farbpunkt, Stunden; Antippen öffnet den Kunden im Tab «Kunden»
+function custList(es) {
+  const bases = new Set(es.filter((e) => e.c).map((e) => baseOf(e.c)));
+  Object.keys(S.notes).forEach((k) => {
+    const i = k.indexOf("|"),
+      n = S.notes[k];
+    if (k.slice(0, i) === wk && n && ["a", "m", "p"].some((f) => Array.isArray(n[f]) && n[f].length)) bases.add(baseOf(k.slice(i + 1)));
+  });
+  const rr = S.running;
+  if (rr && rr.c && rr.d >= wk && rr.d <= addDays(wk, 6)) bases.add(baseOf(rr.c));
+  const gl = [...bases].sort((x, y) => isInt(y) - isInt(x) || x.localeCompare(y)),
+    lg = es.filter((e) => e.t === "L"),
+    op = openPendBy();
+  if (!gl.length && !lg.length) return "";
+  return `<div class="card"><h2>Kunden dieser Woche</h2>${gl
+    .map((g) => {
+      const ge = es.filter((e) => e.c && baseOf(e.c) === g);
+      return `<button class="li rowlink" data-act="tocust" data-c="${esc(g)}"><span>${dotsOf(g, es)}${esc(g)}${isInt(g) ? ' <small class="mut">intern</small>' : ""}${op[g] ? ` <small class="mut">· ${op[g]} offen</small>` : ""}</span><span class="mut" style="flex:0 0 auto">${kmSum(ge) ? km(kmSum(ge)) : ""}</span><b style="flex:0 0 auto">${fmt(sum(ge))}</b><span class="mut" style="flex:0 0 auto">›</span></button>`;
+    })
+    .join("")}${lg.length ? `<div class="li"><span>Lager intern</span><b>${fmt(sum(lg))}</b></div>` : ""}<div class="mut" style="font-size:.8rem;margin-top:8px">Kunde antippen: Stichworte, Adresse und Wochenrapport.</div></div>`;
+}
+
+// Karte «Rapporte» am Ende der Woche: Kundenrapporte (fürs Büro) zuerst, die Wochenübersicht ist für dich
+function rapCard() {
+  return `<div class="card" id="rap"><h2>Rapporte</h2><div class="pdfbtns"><button class="pri" data-act="pdfa">${pdfDays.length ? "Nachlieferung Kundenrapporte" : "Kundenrapporte als PDF"}</button><div class="add"><button class="sec" data-act="pdfw">Wochenübersicht als PDF</button><button class="sec" data-act="exp" data-c="*">Rapport als Text</button></div></div><div class="mut" style="font-size:.8rem;margin-top:6px">Die Kundenrapporte (mit Logo und Unterschrift) gehen ans Büro. Die Wochenübersicht ist für dich. Einen einzelnen Kunden gibt es im Tab «Kunden».</div>${dayPick()}${S.running ? '<div class="mut" style="font-size:.8rem;margin-top:6px">Die laufende Tätigkeit zählt erst nach dem Stoppen zum Wochentotal.</div>' : ""}${S.worker ? "" : '<div class="mut" style="margin-top:6px">Name des Arbeiters fehlt (unter «Mehr» eintragen).</div>'}</div>`;
+}
+
+// Text-Export zum Kopieren (aus «Rapport als Text»)
+const expCard = () =>
+  exp
+    ? `<div class="card"><h2>Rapport als Text</h2><textarea id="expt" style="min-height:220px">${esc(exp)}</textarea><div class="add"><button class="sec" data-act="copy">Kopieren</button><button class="sec" data-act="expx">Schliessen</button></div></div>`
+    : "";
+
 function viewWeek() {
   kcBuild(wk);
-  const { end, es } = weekData();
-  let h = `<div class="nav"><button class="sec" data-act="wk" data-n="-7" aria-label="Vorwoche">‹</button><b>KW ${kw(wk)}<br><span class="mut">${fd(wk)}–${fd(end)}${end.slice(0, 4)}</span></b><button class="sec" data-act="wk" data-n="7" aria-label="Nächste Woche">›</button></div>`;
-  h += `<div class="card"><h2>Woche gesamt</h2>${totals(es, 1)}<div class="pdfbtns"><button class="pri" data-act="pdfw">Wochenübersicht als PDF</button><div class="add"><button class="sec" data-act="pdfa">${pdfDays.length ? "Nachlieferung Kundenrapporte" : "Kundenrapporte als PDF"}</button><button class="sec" data-act="exp" data-c="*">Rapport als Text</button></div></div><div class="mut" style="font-size:.8rem;margin-top:6px">Wochenübersicht und Kundenrapporte sind getrennte PDFs. Ein einzelner Kunde (mit Logo und Unterschrift): unten den Kunden antippen.</div>${dayPick()}${S.running ? '<div class="mut" style="font-size:.8rem;margin-top:6px">Die laufende Tätigkeit zählt erst nach dem Stoppen zum Wochentotal.</div>' : ""}${S.worker ? "" : '<div class="mut" style="margin-top:6px">Name des Arbeiters fehlt (unter «Mehr» eintragen).</div>'}</div>`;
-  if (exp)
-    h += `<div class="card"><h2>Rapport als Text</h2><textarea id="expt" style="min-height:220px">${esc(exp)}</textarea><div class="add"><button class="sec" data-act="copy">Kopieren</button><button class="sec" data-act="expx">Schliessen</button></div></div>`;
-  h += pendCard() + doneCard() + dayCard(es);
+  const { es } = weekData();
+  let h = weekNav();
+  h += `<div class="card"><h2>Woche gesamt</h2>${totals(es, 1)}</div>`;
+  h += statusCard(es);
+  h += dayCard(es);
   if (!es.length) h += '<div class="card mut">Keine Einträge in dieser Woche.</div>';
-  return h + nachForm() + custCard(es);
+  h += custList(es);
+  h += pendCard() + doneCard();
+  h += nachForm();
+  h += rapCard();
+  return h + expCard();
 }
 
 // lastOut: letzte Hinfahrt zu einem Kunden, durMin: Dauer eines Eintrags in Minuten
@@ -2994,6 +3276,52 @@ function custBody(g, ge) {
   );
 }
 
+// Farbpunkte eines Kunden (alle Standorte mit Einträgen in den Einträgen es): Kundenfarbe der Woche, intern Gelb
+const dotsOf = (g, es) =>
+  [...new Set(es.filter((e) => e.c && baseOf(e.c) === g).map((e) => e.c))]
+    .sort()
+    .map((c) => `<i class="kd" style="background:${isInt(c) ? icOf(c) : kcOf(c)}"></i>`)
+    .join("");
+
+// Offene Pendenzen je Kunde (alle Wochen, alle Standorte): { Kunde: Anzahl }
+function openPendBy() {
+  const o = Object.create(null);
+  Object.keys(S.notes).forEach((k) => {
+    const i = k.indexOf("|"),
+      c = k.slice(i + 1);
+    const n = getN(k.slice(0, i), c).p.filter((x) => !x.d).length;
+    if (n) o[baseOf(c)] = (o[baseOf(c)] || 0) + n;
+  });
+  return o;
+}
+const openPendCount = () => Object.values(openPendBy()).reduce((a, n) => a + n, 0);
+
+const weekNav = () => {
+  const end = addDays(wk, 6);
+  return `<div class="nav"><button class="sec" data-act="wk" data-n="-7" aria-label="Vorwoche">‹</button><b>KW ${kw(wk)}<br><span class="mut">${fd(wk)}–${fd(end)}${end.slice(0, 4)}</span></b><button class="sec" data-act="wk" data-n="7" aria-label="Nächste Woche">›</button></div>`;
+};
+
+// Tab «Kunden»: alle Kunden mit Farbpunkt, Stunden der gewählten Woche und offenen Pendenzen.
+// Antippen zeigt Stichworte, Adresse, Rückfahrt und den Wochenrapport dieses Kunden.
+function viewKunden() {
+  kcBuild(wk);
+  const { es } = weekData(),
+    op = openPendBy(),
+    bases = [...new Set(S.customers.map(baseOf))].sort((a, b) => isInt(a) - isInt(b) || a.localeCompare(b));
+  let h = weekNav();
+  h += `<div class="card"><h2>Kunden</h2>${bases.length > 6 ? `<input id="kcsearch" type="search" autocomplete="off" enterkeyhint="search" placeholder="Kunde suchen …" value="${esc(kcq)}" style="margin-bottom:6px">` : ""}`;
+  h += bases
+    .map((g) => {
+      const ge = es.filter((e) => e.c && baseOf(e.c) === g),
+        hide = kcq && cOpen !== g && !g.toLowerCase().includes(kcq) && !S.customers.some((c) => baseOf(c) === g && c.toLowerCase().includes(kcq));
+      return `<details class="cd" data-c="${esc(g)}" data-n="${esc(g.toLowerCase())}" ${cOpen === g ? "open" : ""}${hide ? " hidden" : ""}><summary class="li"><span>${dotsOf(g, es)}${esc(g)}${isInt(g) ? ' <small class="mut">intern</small>' : ""}${op[g] ? ` <small class="mut">· ${op[g]} offen</small>` : ""}</span><span class="mut" style="flex:0 0 auto">${kmSum(ge) ? km(kmSum(ge)) : ""}</span><b style="flex:0 0 auto">${ge.length ? fmt(sum(ge)) : ""}</b></summary>${cOpen === g ? '<div class="cb">' + custBody(g, ge) + "</div>" : ""}</details>`;
+    })
+    .join("");
+  if (!bases.length) h += '<p class="mut">Noch kein Kunde.</p>';
+  h += `<details style="margin-top:8px"><summary><b>Neuer Kunde</b></summary>${newCust("k")}</details></div>`;
+  return h + expCard() + kvBlock();
+}
+
 // Auswahl einzelner Tage für die Kundenrapporte (Nachlieferung). Nur eine Option: ohne Auswahl enthalten die Rapporte die ganze Woche
 function dayPick() {
   const e6 = addDays(wk, 6),
@@ -3003,7 +3331,7 @@ function dayPick() {
     const home = k.slice(0, 10) === wk;
     ["a", "m", "p"].forEach((f) =>
       (S.notes[k][f] || []).forEach((x) =>
-        [home ? x.dt : "", home ? x.wd : "", f === "p" && x.d ? x.ed : ""].forEach((d) => d && d >= wk && d <= e6 && ds.add(d)),
+        x && [home ? x.dt : "", home ? x.wd : "", f === "p" && x.d ? x.ed : ""].forEach((d) => d && d >= wk && d <= e6 && ds.add(d)),
       ),
     );
   });
@@ -3148,11 +3476,39 @@ function delPanel(x) {
   return `<div class="dlp" role="group" aria-label="Kunde löschen"><b>«${esc(x)}» endgültig löschen</b><p>Das geht verloren: <b>${es.length} ${es.length === 1 ? "Zeiteintrag" : "Zeiteinträge"}</b>${zr}, <b>${nn} ${nn === 1 ? "Stichwort" : "Stichworte"}</b>${np ? ", davon " + np + (np === 1 ? " offene Pendenz" : " offene Pendenzen") : ""} und die Adresse. Rapporte dieses Kunden lassen sich danach nicht mehr erstellen.</p><p><b>1.</b> Sicherung erstellen:</p><button class="sec" data-act="rmcbk">${dl.backed ? "✓ Sicherung gespeichert (nochmals speichern)" : "Sicherung als Datei speichern"}</button><p><b>2.</b> Zur Bestätigung den Namen eintippen: <b>${esc(x)}</b></p><input id="dl_t" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(dl.typed)}" aria-label="Kundenname zur Bestätigung"><div class="add" style="flex-wrap:wrap"><button class="sec bad" id="dl_go" data-act="rmcgo" data-c="${esc(x)}" ${dlOk() ? "" : "disabled"}>Endgültig löschen</button><button class="sec" data-act="rmcx">Abbrechen</button></div></div>`;
 }
 
-// Baut den Tab «Mehr»
-function viewSettings() {
+// Kunden verwalten (Umbenennen, Archivieren, Reaktivieren, endgültig Löschen). Steht im Tab «Kunden»
+function kvBlock() {
   const acts = (x, arch) =>
     `<div class="add" style="margin-top:6px;flex-wrap:wrap">${arch ? `<button class="sec sb" data-act="unc" data-c="${esc(x)}">Reaktivieren</button>` : `<button class="sec sb" data-act="rnedit" data-c="${esc(x)}">Umbenennen</button><button class="sec sb" data-act="delc" data-c="${esc(x)}">Archivieren</button>`}${arch && !(dl && dl.c === x) ? `<button class="sec sb bad" data-act="rmc" data-c="${esc(x)}">Löschen</button>` : ""}</div>${arch && dl && dl.c === x ? delPanel(x) : ""}`;
   return (
+    `<details class="card" id="kv" ${kvOpen ? "open" : ""}><summary><b>Kunden verwalten</b></summary>${S.customers.length + S.archived.length > 5 ? `<input id="kvsearch" type="search" autocomplete="off" enterkeyhint="search" value="${esc(kvq)}" placeholder="Kunde suchen …" style="margin:8px 0 2px">` : ""}${
+      [...S.customers]
+        .sort(lc)
+        .map(
+          (x) =>
+            `<div class="kv" data-n="${esc(x.toLowerCase())}"${kvHide(x)}>${rn === x ? `<div class="add" style="margin:0;flex-wrap:wrap"><input data-ni="1" id="rnin" autocapitalize="words" value="${esc(x)}" style="flex:1 1 100%;min-width:0"><button class="sec" data-act="rnsave" data-c="${esc(x)}">OK</button><button class="sec" data-act="rncancel">Abbr.</button></div>` : `<b>${esc(x)}</b>${acts(x)}<input data-f="addr" data-c="${esc(x)}" autocapitalize="words" value="${esc(S.addr[x] || "")}" placeholder="Adresse: Strasse Nr., PLZ Ort" style="margin-top:6px">`}</div>`,
+        )
+        .join("") || '<p class="mut">Keine aktiven Kunden.</p>'
+    }${
+      S.archived.length
+        ? '<label style="margin-top:14px">Archivierte Kunden</label><div class="mut" style="font-size:.8rem">Endgültig löschen geht nur hier. Dabei gehen alle Zeiten und Stichworte des Kunden verloren. Wer nur nicht mehr angezeigt werden soll, bleibt archiviert.</div>' +
+          [...S.archived]
+            .sort(lc)
+            .map(
+              (x) =>
+                `<div class="kv" data-n="${esc(x.toLowerCase())}"${kvHide(x)}><b>${esc(x)}</b>${acts(x, 1)}</div>`,
+            )
+            .join("")
+        : ""
+    }</details>`
+  );
+}
+
+// Baut den Tab «Mehr»: Sicherung zuerst, dann Einstellungen
+function viewSettings() {
+  return (
+    `<div class="card" id="bkc"><h2>Datensicherung</h2>${(() => { const st = bkState(); return `<div style="margin-bottom:6px;${st.warn ? "font-weight:700;color:var(--bad)" : "color:var(--mut)"}">${esc(bkText())}</div>`; })()}<p class="mut">Sichert alle Kunden, Zeiten, Stichworte und Einstellungen. Die Datei oder den Text ausserhalb des Handys aufbewahren.</p><div class="add" style="flex-wrap:wrap;margin-top:0"><button class="sec" data-act="bfile">Sicherung als Datei</button><button class="sec" data-act="backup">Sicherung als Text</button></div><label style="margin-top:14px">Wiederherstellen</label><div class="add" style="margin-top:4px"><label class="fbtn">Sicherung aus Datei<input type="file" data-f="bload" accept=".json,.txt,application/json,text/plain" class="vh" aria-label="Sicherung laden"></label></div><div class="mut" style="font-size:.8rem;margin-top:6px">Oder den Sicherungstext hier einfügen:</div><textarea id="backuptext" style="margin-top:6px" placeholder="Sicherungstext"></textarea><button class="sec" style="margin-top:6px" data-act="restore">Sicherung einlesen</button></div>` +
+installCard() +
     `<div class="card"><h2>Einstellungen</h2><label>Arbeiter (erscheint auf dem Rapport)</label><input data-f="worker" autocapitalize="words" autocomplete="off" value="${esc(S.worker || "")}" placeholder="Name oder Kürzel"><label style="margin-top:14px">Interne Arbeit (eigene Firma, nicht verrechenbar)</label>${S.intern.map((x) => `<span class="cx">${esc(x)}<button class="x" data-act="intdel" data-c="${esc(x)}" aria-label="Entfernen">×</button></span>`).join("") || '<div class="mut">Noch nichts markiert.</div>'}<input data-f="intadd" list="dli" autocomplete="off" autocapitalize="words" placeholder="Name eingeben oder wählen …" style="margin-top:6px"><datalist id="dli">${[
       ...new Set(S.customers.map(baseOf)),
     ]
@@ -3174,28 +3530,7 @@ function viewSettings() {
             .join("")}</select>`
         : ""
     }<label class="fbtn" style="margin-top:8px">${S.logo ? "Logo wechseln" : "Logo wählen"}<input type="file" data-f="logo" accept="image/*" class="vh" aria-label="Logo wählen"></label><div class="mut" style="font-size:.8rem;margin-top:6px">Erscheint oben rechts auf dem Einzelausdruck eines Kunden. Das Bild wird verkleinert gespeichert.</div></div>` +
-    `<div class="card" id="bkc"><h2>Datensicherung</h2>${(() => { const st = bkState(); return `<div style="margin-bottom:6px;${st.warn ? "font-weight:700;color:var(--bad)" : "color:var(--mut)"}">${esc(bkText())}</div>`; })()}<p class="mut">Sichert alle Kunden, Zeiten, Stichworte und Einstellungen. Die Datei oder den Text ausserhalb des Handys aufbewahren.</p><div class="add" style="flex-wrap:wrap;margin-top:0"><button class="sec" data-act="bfile">Sicherung als Datei</button><button class="sec" data-act="backup">Sicherung als Text</button></div><label style="margin-top:14px">Wiederherstellen</label><div class="add" style="margin-top:4px"><label class="fbtn">Sicherung aus Datei<input type="file" data-f="bload" accept=".json,.txt,application/json,text/plain" class="vh" aria-label="Sicherung laden"></label></div><div class="mut" style="font-size:.8rem;margin-top:6px">Oder den Sicherungstext hier einfügen:</div><textarea id="backuptext" style="margin-top:6px" placeholder="Sicherungstext"></textarea><button class="sec" style="margin-top:6px" data-act="restore">Sicherung einlesen</button></div>` +
     storeCard() +
-    `<details class="card" id="kv" ${kvOpen ? "open" : ""}><summary><b>Kunden verwalten</b></summary>${S.customers.length + S.archived.length > 5 ? `<input id="kvsearch" type="search" autocomplete="off" enterkeyhint="search" value="${esc(kvq)}" placeholder="Kunde suchen …" style="margin:8px 0 2px">` : ""}${
-      [...S.customers]
-        .sort(lc)
-        .map(
-          (x) =>
-            `<div class="kv" data-n="${esc(x.toLowerCase())}"${kvHide(x)}>${rn === x ? `<div class="add" style="margin:0;flex-wrap:wrap"><input data-ni="1" id="rnin" autocapitalize="words" value="${esc(x)}" style="flex:1 1 100%;min-width:0"><button class="sec" data-act="rnsave" data-c="${esc(x)}">OK</button><button class="sec" data-act="rncancel">Abbr.</button></div>` : `<b>${esc(x)}</b>${acts(x)}<input data-f="addr" data-c="${esc(x)}" autocapitalize="words" value="${esc(S.addr[x] || "")}" placeholder="Adresse: Strasse Nr., PLZ Ort" style="margin-top:6px">`}</div>`,
-        )
-        .join("") || '<p class="mut">Keine aktiven Kunden.</p>'
-    }${
-      S.archived.length
-        ? '<label style="margin-top:14px">Archivierte Kunden</label><div class="mut" style="font-size:.8rem">Endgültig löschen geht nur hier. Dabei gehen alle Zeiten und Stichworte des Kunden verloren. Wer nur nicht mehr angezeigt werden soll, bleibt archiviert.</div>' +
-          [...S.archived]
-            .sort(lc)
-            .map(
-              (x) =>
-                `<div class="kv" data-n="${esc(x.toLowerCase())}"${kvHide(x)}><b>${esc(x)}</b>${acts(x, 1)}</div>`,
-            )
-            .join("")
-        : ""
-    }</details>` +
     `<div class="card"><h2>Version und Diagnose</h2><div class="mut" style="margin-bottom:6px">Bei einem Problem diesen Text kopieren und mitschicken. Er enthält keine Namen und keine Zeiten.</div><textarea id="diag" readonly rows="8" style="font-size:.8rem" aria-label="Diagnose">${esc(diagText())}</textarea><div class="add" style="margin-top:8px"><button class="sec" data-act="diag">Diagnose kopieren</button></div></div>`
   );
 }
@@ -3246,21 +3581,9 @@ function sheet(b, w, single) {
     hk = kmSum(all) > 0,
     d = {};
   all.forEach((e) => (d[e.d] = d[e.d] || []).push(e));
-  // Eine Stichwortliste. p = Pendenzen: ein Kästchen davor, mit Häkchen wenn erledigt
+  // Eine Stichwortliste. p = Pendenzen: ein leeres Kästchen davor (es stehen nur offene auf dem Rapport)
   const li = (a, p) =>
-    `<ul${p ? ' class="pl"' : ""}>` +
-    a
-      .map(
-        (x) =>
-          "<li>" +
-          (p ? `<span class="bx${x.done ? " on" : ""}"></span>` : "") +
-          esc(x.t) +
-          (p && x.done && x.ed ? ` <span class="pn">(erledigt ${fd(x.ed)})</span>` : "") +
-          (p && x.from ? ` <span class="pn">(aus KW ${kw(x.from)})</span>` : "") +
-          "</li>",
-      )
-      .join("") +
-    "</ul>";
+    `<ul${p ? ' class="pl"' : ""}>` + a.map((x) => "<li>" + (p ? '<span class="bx"></span>' : "") + esc(x.t) + "</li>").join("") + "</ul>";
   // Tages- und Phasen-Überschriften nur, wenn es bei diesem Standort mehrere Arbeitstage gibt
   const sd = (c) => multiDay(all.filter((e) => e.c === c), [nl(c, "a"), nl(c, "m"), pl(c)]),
     nh = (c, a, p) =>
@@ -3336,20 +3659,20 @@ function prTimeline(d) {
   if (hi - lo < 240) hi = Math.min(1440, lo + 240);
   if (hi - lo < 240) lo = hi - 240;
   const P = (m) => (((m - lo) / (hi - lo)) * 100).toFixed(2),
-    seg = (a, b, st, cls) =>
-      `<i ${cls ? `class="${cls}" ` : ""}style="left:${P(a)}%;width:${P(b - a + lo)}%;${st || ""}"></i>`,
+    seg = (a, b, st, cls, txt) =>
+      `<i ${cls || txt ? `class="${cls || ""}${txt ? " bl" : ""}" ` : ""}style="left:${P(a)}%;width:${P(b - a + lo)}%;${st || ""}">${txt ? esc(txt) : ""}</i>`,
     ax = [];
   for (let m = lo; m <= hi; m += 60) ax.push(`<span style="left:${P(m)}%">${m / 60}</span>`);
   const grid = ax.map((_, i) => `<u style="left:${P(lo + i * 60)}%"></u>`).join("");
   const any = D.some((x) => x.gaps.length || x.ov.length);
   return `<div class="ptl"><h3>Zeitleiste</h3><div class="fn" style="font-size:8pt;margin-bottom:2px">Im PDF anklickbar: Tag in der Zeitleiste springt zum Tag in der Tabelle.</div><div class="ptl-r"><span class="ptl-d"></span><div class="ptl-ax">${ax.join("")}</div><span class="ptl-t"></span></div>${D.map(
     (x) =>
-      `<a class="ptl-r" href="#pd${x.dt}"><span class="ptl-d">${x.lab}</span><div class="ptl-b">${grid}${x.iv.map((v) => seg(v.a, v.b, ptlCol(v.e))).join("")}${x.gaps.map((g) => seg(g[0], g[1], "", "ptl-g")).join("")}${x.ov.map((g) => seg(g[0], g[1], "", "ptl-o")).join("")}</div><b class="ptl-t">${fmt(sum(x.tot))}</b></a>${x.gaps.length || x.ov.length ? `<div class="ptl-i">${x.gaps.map((g) => {
+      `<a class="ptl-r" href="#pd${x.dt}"><span class="ptl-d">${x.lab}</span><div class="ptl-b">${grid}${x.iv.map((v) => { const t = barLbl(v, hi - lo, 520, 5.8); return seg(v.a, v.b, ptlCol(v.e) + (t ? lblStyle(v.e) : ""), "", t); }).join("")}${x.gaps.map((g) => seg(g[0], g[1], "", "ptl-g")).join("")}${x.ov.map((g) => seg(g[0], g[1], "", "ptl-o")).join("")}</div><b class="ptl-t">${fmt(sum(x.tot))}</b></a>${x.gaps.length || x.ov.length ? `<div class="ptl-i">${x.gaps.map((g) => {
           const a = Math.round(g[0] / 15) * 15,
             b = Math.round(g[1] / 15) * 15;
           return a < b ? "Lücke " + hm(a) + "–" + hm(b) : "Lücke " + hm(g[0]) + "–" + hm(g[1]);
         }).concat(x.ov.map((g) => "Überschneidung " + hm(g[0]) + "–" + hm(g[1]))).join(" · ")}</div>` : ""}`,
-  ).join("")}<div class="ptl-l">${[["Arbeit (Farbe je Kunde)", "background:" + KC[0]], ["Fahrt", "background:" + pale(KC[0])], ["Intern", PTL.I], ["Pause", PTL.P]].map(([n, st]) => `<span><i style="${st}"></i>${n}</span>`).join("")}${any ? '<span><i class="ptl-g"></i>Lücke</span><span><i class="ptl-o"></i>Überschneidung</span>' : ""}</div></div>`;
+  ).join("")}<div class="ptl-l">${[["Arbeit (Farbe und Initialen je Kunde)", "background:" + KC[0]], ["Fahrt", "background:" + pale(KC[0])], ["Intern", PTL.I], ["Pause", PTL.P]].map(([n, st]) => `<span><i style="${st}"></i>${n}</span>`).join("")}${any ? '<span><i class="ptl-g"></i>Lücke</span><span><i class="ptl-o"></i>Überschneidung</span>' : ""}</div></div>`;
 }
 
 // PDF: «Wochenübersicht» über alle Kunden (eigenes PDF)
@@ -3358,6 +3681,7 @@ function weekSheet(w) {
     all = S.entries.filter((e) => e.d >= w && e.d <= e6).sort(srt),
     d = {};
   if (!all.length) return "";
+  kcBuild(w);
   all.forEach((e) => (d[e.d] = d[e.d] || []).push(e));
   const only = noteBases(w).filter((b) => !all.some((e) => e.c && baseOf(e.c) === b));
   const nm = [...new Set(all.map((e) => e.ar || S.worker).filter(Boolean))],
@@ -3379,7 +3703,7 @@ function weekSheet(w) {
         sh = !sh;
         for (let k = i; k < j; k++) {
           const e = es[k];
-          o += `<tr class="${sh ? "sh" : ""}${k ? "" : " d1"}"${k ? "" : ` id="pd${x}"`}>${k ? "" : `<td rowspan="${es.length}" class="dy">${fd(x)}</td>`}${k === i ? `<td rowspan="${j - i}">${esc(c || (p ? "" : "Intern"))}</td>` : ""}<td>${prLabel(e)}</td>${hk ? '<td class="n">' + prKm(e) + "</td>" : ""}<td class="z">${prTime(e)}</td><td class="n">${p ? "" : prHrs(e)}</td></tr>`;
+          o += `<tr class="${sh ? "sh" : ""}${k ? "" : " d1"}"${k ? "" : ` id="pd${x}"`}>${k ? "" : `<td rowspan="${es.length}" class="dy">${fd(x)}</td>`}${k === i ? `<td rowspan="${j - i}">${c && !p ? `<i class="kd" style="background:${isInt(c) ? icOf(c) : kcOf(c)}"></i>` : ""}${esc(c || (p ? "" : "Intern"))}</td>` : ""}<td>${prLabel(e)}</td>${hk ? '<td class="n">' + prKm(e) + "</td>" : ""}<td class="z">${prTime(e)}</td><td class="n">${p ? "" : prHrs(e)}</td></tr>`;
         }
         i = j;
       }
@@ -3475,13 +3799,14 @@ function render() {
 function render0() {
   const us = used(),
     names = [
-    ["e", "Erfassen"],
-    ["h", "Heute"],
+    ["e", "Jetzt"],
     ["w", "Woche"],
+    ["k", "Kunden"],
     ["s", "Mehr"],
   ];
+  const nb = nowBar();
   $("#app").innerHTML =
-    `<div class="tabs"><div class="seg">${names.map(([v, n]) => `<button class="${tab === v ? "on" : ""}" data-act="tab" data-v="${v}">${n}</button>`).join("")}</div></div>` +
+    `<div class="tabs"><div class="seg">${names.map(([v, n]) => `<button class="${tab === v || (v === "e" && tab === "h") ? "on" : ""}" data-act="tab" data-v="${v}">${n}</button>`).join("")}</div></div>` +
     updCard() +
     (saveFail
       ? `<div class="card" style="border-color:var(--bad);color:var(--bad)"><b>Nicht gespeichert.</b> Die letzten Änderungen sind nur in diesem Fenster vorhanden. Die Seite nicht schliessen, im Tab «Mehr» eine Sicherung erstellen und danach alte Daten löschen.</div>`
@@ -3490,17 +3815,23 @@ function render0() {
       ? `<div class="card" style="border-color:var(--bad);color:var(--bad)"><b>Speicher zu ${Math.round((us / LIMIT) * 100)} % voll.</b> Unter «Mehr» eine Sicherung erstellen und alte Daten löschen.</div>`
       : "") +
     bkBanner() +
-    runCard() +
+    (nb || runCard()) +
     (tab === "e"
       ? welcomeCard() + viewEntry()
       : tab === "h"
-        ? viewToday() + nachForm()
+        ? '<button class="sec" style="margin-bottom:10px" data-act="tab" data-v="e">‹ Jetzt</button>' + viewToday() + nachForm()
         : tab === "w"
           ? viewWeek()
-          : installCard() + viewSettings()) +
+          : tab === "k"
+            ? viewKunden()
+            : viewSettings()) +
     (undo
       ? `<div id="undo" class="undo"><span>${esc(undo.label)}</span><button data-act="undo">Rückgängig</button></div>`
       : "");
+  document.body.classList.toggle("hasnow", !!$(".nowbar"));
+  // Höhe der Tab-Leiste messen (grosse Schrift am Gerät macht sie höher): Leiste und Rückgängig sitzen genau darüber
+  const tb = $(".tabs");
+  if (tb && tb.offsetHeight) document.documentElement.style.setProperty("--tabh", tb.offsetHeight + "px");
   tick();
   const ne = $("#nedit") || $("#rnin");
   if (ne) {
@@ -3581,7 +3912,7 @@ document.addEventListener(
 
 // Antippen: jeder Knopf trägt im HTML data-act="…". Hier steht, was die Aktion tut.
 // Suchen nach: a === "name". Die wichtigsten Aktionen:
-//   tab Tab wechseln · selc Kunde wählen · startA/startF/startZ/pause Tätigkeit starten · stop Stopp
+//   tab Tab wechseln · tocust Kunde im Tab «Kunden» öffnen · selc Kunde wählen · startA/startF/startZ/pause Tätigkeit starten · stop Stopp
 //   arrived Angekommen · nextseg Nächster Abschnitt · finish Abschluss · tobk zur Sicherung (Tab «Mehr») · diag Diagnose kopieren · backsame/backadd Rückfahrt
 //   madd Eintrag nachtragen · msel Kunde im Nachtrag · tt Arbeit↔Fahrt · del Eintrag löschen · undo Rückgängig
 //   nadd/nedit/nsave/ncancel/ndel Stichworte · addcust/rnedit/rnsave/delc/unc/rmc Kunden
@@ -3607,7 +3938,13 @@ document.addEventListener("click", (ev) => {
     mf = null;
     mOpen = kvOpen = opOpen = odOpen = false;
     dl = null;
-    eo = dOpen = cOpen = kvq = "";
+    eo = dOpen = cOpen = kvq = kcq = "";
+  } else if (a === "tocust") {
+    tab = "k";
+    cOpen = b.dataset.c;
+    exp = "";
+    kcq = "";
+    goC = true;
   } else if (a === "selc") {
     S.sel = b.dataset.c;
   } else if (a === "gonach") {
@@ -3812,7 +4149,7 @@ document.addEventListener("click", (ev) => {
       swWait.postMessage("skip");
     }
   } else if (a === "finish") {
-    tab = "w";
+    tab = "k";
     wk = monday(today());
     cOpen = b.dataset.c;
     exp = "";
@@ -3925,9 +4262,26 @@ document.addEventListener("click", (ev) => {
   } else if (a === "ndel") {
     en = null;
     const l = getN(b.dataset.w, b.dataset.c)[b.dataset.l],
-      i = +b.dataset.i,
-      x = l.splice(i, 1)[0];
-    setUndo("Notiz gelöscht", () => l.splice(i, 0, x));
+      i = +b.dataset.i;
+    // Nur löschen, was es gibt: ein veralteter Index darf keinen leeren Eintrag in die Liste zurückschreiben
+    if (i >= 0 && i < l.length) {
+      const x = l.splice(i, 1)[0];
+      setUndo("Notiz gelöscht", () => l.splice(Math.min(i, l.length), 0, x));
+    }
+  } else if (a === "ndelall") {
+    // Alle erledigten Pendenzen aller Kunden löschen (nach Rückfrage, mit «Rückgängig»)
+    const hits = [];
+    Object.keys(S.notes).forEach((k) => {
+      const i = k.indexOf("|"),
+        l = getN(k.slice(0, i), k.slice(i + 1)).p;
+      l.forEach((x, j) => x.d && hits.push({ l, j }));
+    });
+    if (hits.length && confirm(hits.length + (hits.length === 1 ? " erledigte Pendenz" : " erledigte Pendenzen") + " löschen?")) {
+      const rm = hits.reverse().map(({ l, j }) => ({ l, j, x: l.splice(j, 1)[0] }));
+      setUndo(rm.length + (rm.length === 1 ? " erledigte Pendenz gelöscht" : " erledigte Pendenzen gelöscht"), () =>
+        rm.reverse().forEach((o) => o.l.splice(Math.min(o.j, o.l.length), 0, o.x)),
+      );
+    }
   } else if (a === "nedit") {
     en = { w: b.dataset.w, c: b.dataset.c, l: b.dataset.l, i: +b.dataset.i };
   } else if (a === "nsave") {
@@ -4205,6 +4559,13 @@ document.addEventListener("input", (ev) => {
   }
   if (ev.target.id === "m_q") {
     $("#m_r").innerHTML = mChips($("#m_c").value, ev.target.value);
+    return;
+  }
+  if (ev.target.id === "kcsearch") {
+    kcq = ev.target.value.trim().toLowerCase();
+    document.querySelectorAll("#app details.cd").forEach((x) => {
+      x.hidden = !!kcq && !x.dataset.n.includes(kcq) && x.dataset.c !== cOpen;
+    });
     return;
   }
   if (ev.target.id === "kvsearch") {

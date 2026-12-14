@@ -1,0 +1,67 @@
+RAPPORT – ARBEITSZEIT AUF DEM HANDY
+
+Adresse: [HIER DIE ADRESSE EINTRAGEN]
+
+INSTALLIEREN (einmal, mit Internet)
+
+iPhone:
+  1. Die Adresse im Safari öffnen (nicht in der Vorschau von WhatsApp oder Mail).
+  2. Unten auf das Teilen-Symbol (Quadrat mit Pfeil nach oben) tippen.
+  3. «Zum Home-Bildschirm» wählen und «Hinzufügen».
+  4. Ab jetzt die App nur noch vom Home-Bildschirm öffnen, nicht mehr im Safari.
+
+Android:
+  1. Die Adresse im Chrome öffnen.
+  2. Oben rechts auf die drei Punkte tippen und «App installieren» oder «Zum Startbildschirm» wählen.
+  3. Ab jetzt die App vom Startbildschirm öffnen.
+
+Danach funktioniert die App auch ohne Empfang.
+
+DIE VIER TABS (unten am Bildschirm)
+  Jetzt     Zeit erfassen: Kunde wählen, Arbeit, Fahrt oder Pause starten und stoppen.
+  Woche     Übersicht der Woche, Prüfung und die PDFs.
+  Kunden    Alle Kunden: Stichworte, Adresse, Rückfahrt und der Rapport eines einzelnen Kunden.
+  Mehr      Sicherung, Einstellungen, Diagnose.
+
+ERSTE SCHRITTE
+  1. «Mehr»: deinen Namen eintragen (er steht auf dem Rapport).
+  2. «Jetzt»: «Neuer Kunde» antippen und den Kunden anlegen. Der Ort ist freiwillig («Müller, Bern»).
+  3. Kunde antippen (die vier zuletzt gebrauchten stehen als Kacheln unter «Zuletzt», alle anderen findest du mit der Suche).
+     Der gewählte Kunde ist kräftig gefüllt, mit Ring und Haken. Dann «Arbeit», «Fahrt» oder «Pause». Mit «Stopp» endet die Zeit.
+     Läuft etwas und du bist auf einem anderen Tab, steht unten über der Tab-Leiste eine schmale Leiste mit «Stopp».
+     Antippen der Leiste bringt dich zurück zu «Jetzt».
+  4. Notizen kannst du mit dem Mikrofon der Tastatur diktieren, auch während der Fahrt.
+  5. Wenn du beim Kunden fertig bist: «Beim Kunden fertig». Die Rückfahrt wird eingetragen («Wie Hinfahrt» mit einem Tipp),
+     die laufende Arbeit endet, und der Wochenrapport dieses Kunden ist bereit zum Unterschreiben.
+  Die Zeiten werden auf Viertelstunden gerundet, es geht keine Zeit verloren.
+
+WOCHE
+  Oben «Woche gesamt», dann eine Prüfkarte: «Zu prüfen» zeigt Lücken, Überschneidungen und offene Pendenzen,
+  oder «Bereit zum Abschluss». Unter «Tage» sind Lücken und Überschneidungen rot markiert.
+  Ganz unten steht «Rapporte»: «Kundenrapporte als PDF» (die gehen ans Büro, mit Logo und Unterschrift)
+  und «Wochenübersicht als PDF» (für dich). Einen einzelnen Kunden gibt es im Tab «Kunden».
+  Nachlieferung (z. B. am Samstag nochmal gearbeitet, Rapport war schon abgegeben): «Woche» > ganz unten bei
+  «Rapporte» > «Nur bestimmte Tage (Nachlieferung)» öffnen, die neuen Tage antippen, dann «Nachlieferung Kundenrapporte».
+  Das PDF enthält die gewählten Tage und alles danach, Stichworte ab dem ersten gewählten Tag kommen mit.
+  Ohne Auswahl sind die Rapporte immer die ganze Woche.
+
+FARBEN
+  Jeder Kunde hat in einer Woche seine Farbe: als Punkt in den Listen und als Farbe im Balken. Die Buchstaben im Balken
+  sind die Initialen des Kunden. Fahrt ist heller, interne Arbeit gelb, Pause schraffiert.
+  Rot gestrichelt ist eine Lücke, rot gefüllt eine Überschneidung.
+
+STICHWORTE UND PENDENZEN
+  Stichworte (Ausgeführt, Material, Pendenz) merken sich den Arbeitstag. Wer sie auf der Rückfahrt diktiert,
+  bekommt automatisch den Tag der letzten Arbeit bei diesem Kunden. Auf dem Rapport stehen sie nach Tag geordnet,
+  Überschriften gibt es nur bei mehreren Tagen. Ein Stichwort antippen: Text und Arbeitstag ändern.
+  Auf dem Rapport stehen nur offene Pendenzen, mit einem leeren Kästchen. Erledigte Pendenzen stehen nur in der App:
+  «Woche» > «Erledigte Pendenzen». Dort kannst du sie einzeln mit × oder alle zusammen löschen («Alle erledigten löschen»).
+  Kunden löschen: nur archivierte Kunden («Kunden» > «Kunden verwalten»), mit Sicherung und Namen eintippen.
+
+WICHTIG
+  - Deine Daten sind nur auf deinem Handy. Mache jede Woche eine Sicherung
+    («Mehr» > «Sicherung als Datei» oder «als Text») und schicke sie dir per Mail.
+    Die App zeigt unter «Mehr», wann du zuletzt gesichert hast, und meldet sich ab 7 Tagen ohne Sicherung.
+  - Bei einem Problem: «Mehr» ganz unten > «Diagnose kopieren» und den Text mitschicken (ohne Namen und Zeiten).
+  - Handy wechseln: Sicherung einlesen («Mehr» > «Wiederherstellen»).
+  - Erscheint oben «Neue Version verfügbar»: auf «Jetzt aktualisieren» tippen. Deine Daten bleiben erhalten.
