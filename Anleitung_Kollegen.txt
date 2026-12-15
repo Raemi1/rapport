@@ -51,7 +51,9 @@ STARTZEIT ÄNDERN (wenn du vergessen hast zu starten)
 
 WOCHE
   Oben «Woche gesamt», darunter «Tage» mit dem Balken jedes Tages. Lücken und Überschneidungen sind rot markiert,
-  eine Zeile über den Tagen sagt, wie viele es sind. Einen Tag antippen: seine Einträge der Reihe nach, zum Ändern.
+  eine Zeile über den Tagen sagt, wie viele es sind. Einen Tag antippen: oben «Tag gesamt» mit allen Zahlen des Tages
+  (Total und km, Stunden je Art, Beginn und Ende, Anzahl Einträge und Kunden, km mit Anhänger, je Kunde Stunden und km),
+  darunter seine Einträge der Reihe nach, zum Ändern.
   Heute ist beim Öffnen schon aufgeklappt. Darunter «Eintrag nachtragen» und «Wochenübersicht als PDF» (für dich).
   Der Streifen «Heute …» unter «Jetzt» führt direkt zum heutigen Tag, «Zeit nachtragen für …» zum Nachtrag-Formular.
 

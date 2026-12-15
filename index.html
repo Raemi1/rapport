@@ -1099,6 +1099,25 @@ details > summary {
   overflow: hidden;
   background: var(--card);
 }
+.dsum {
+  padding: 10px 10px 6px;
+  border-bottom: 1px solid var(--bd);
+}
+.dsum > b {
+  font-size: 0.8rem;
+  color: var(--mut);
+  font-weight: 600;
+}
+.dsum .tot {
+  margin-top: 6px;
+}
+.dsum .li:first-of-type {
+  margin-top: 8px;
+}
+.dsum .li b {
+  flex: 0 0 auto;
+  text-align: right;
+}
 .tl-i {
   margin: 2px 0 0 68px;
   font-size: 0.8rem;
@@ -2924,7 +2943,7 @@ function todayEntry(e, wc) {
 }
 
 // Zeile mit den Totalen: Arbeit, Zusatz, Intern, Fahrt, Pause, Total, Kilometer
-function totals(es, split) {
+function totals(es, split, extra) {
   const iq = (e) => split && e.t !== "P" && (isInt(e.c) || e.t === "L"),
     cu = es.filter((e) => !iq(e));
   let p = [
@@ -2936,7 +2955,39 @@ function totals(es, split) {
   ].map(([n, t]) => [n, sum(cu, t)]);
   if (split) p.splice(3, 0, ["Intern", es.filter(iq).reduce((a, e) => a + hrs(e), 0)]);
   p = p.filter((x) => x[1] > 0);
-  return `<div class="tot"><div class="tt"><b>Total ${fmt(sum(es))}</b>${kmSum(es) ? `<span>${km(kmSum(es))}</span>` : ""}</div>${p.map((x) => `<div class="ts"><small>${x[0]}</small><b>${fmt(x[1])}</b></div>`).join("")}</div>`;
+  return `<div class="tot"><div class="tt"><b>Total ${fmt(sum(es))}</b>${kmSum(es) ? `<span>${km(kmSum(es))}</span>` : ""}</div>${p.map((x) => `<div class="ts"><small>${x[0]}</small><b>${fmt(x[1])}</b></div>`).join("")}${extra || ""}</div>`;
+}
+
+// Gesamtdaten eines aufgeklappten Tages (seit v64, Tab Woche), für Übersicht und Kontrolle: Total und km, Stunden je Art, Beginn und Ende,
+// Anzahl Einträge und Kunden, km mit Anhänger und je Kunde (intern gesammelt) Stunden und km. Es zählen die echten Einträge, wie in der Zeitleiste.
+function daySum(es) {
+  if (!es.length) return "";
+  const iv = es.map(sp),
+    a0 = Math.min(...iv.map((v) => v[0])),
+    b1 = Math.max(...iv.map((v) => v[1])),
+    ka = es.filter((e) => e.t === "F" && e.a).reduce((a, e) => a + (+e.km || 0), 0),
+    rows = [],
+    idx = Object.create(null);
+  // je Kunde eine Zeile in der Reihenfolge des ersten Eintrags; interne Arbeit und Einträge ohne Kunde zusammen als «Intern»
+  es.forEach((e) => {
+    if (e.t === "P") return;
+    const it = !e.c || isInt(e.c) || e.t === "L",
+      k = it ? "\u0000" : baseOf(e.c);
+    if (!(k in idx)) {
+      idx[k] = rows.length;
+      rows.push({ n: it ? "Intern" : k, it, col: it ? icOf(e.c) : kcOf(e.c), h: 0, km: 0 });
+    }
+    rows[idx[k]].h += hrs(e);
+    rows[idx[k]].km += e.t === "F" ? +e.km || 0 : 0;
+  });
+  const kn = rows.filter((r) => !r.it).length,
+    tile = (n, v) => `<div class="ts"><small>${n}</small><b>${v}</b></div>`;
+  return `<div class="dsum"><b>Tag gesamt</b>${totals(es, 1, tile("Beginn", hm(a0)) + tile("Ende", hm(b1)) + tile("Einträge", es.length) + tile("Kunden", kn) + (ka ? tile("Mit Anhänger", km(ka)) : ""))}${rows
+    .map(
+      (r) =>
+        `<div class="li"><span><i class="kd" style="background:${r.col}"></i>${esc(r.n)}</span><b>${fmt(r.h)}${r.km ? " · " + km(r.km) : ""}</b></div>`,
+    )
+    .join("")}</div>`;
 }
 
 // Zeitleiste: berechnet die Balken eines Tages und findet Lücken und Überschneidungen
@@ -3072,7 +3123,7 @@ function timeline(days, list) {
     (x) =>
       `${list ? `<details class="tld" data-d="${esc(x.dt)}" ${dOpen === x.dt ? "open" : ""}><summary class="tl-r">` : '<div class="tl-r">'}<span class="tl-d">${x.lab}</span><div class="tl-b">${x.iv.map((v) => { const t = barLbl(v, hi - lo, 230, 6.6); return seg(v.a, v.b, tlCol(v.e) + (t ? lblStyle(v.e) : ""), "", t); }).join("")}${x.gaps.map((g) => seg(g[0], g[1], "", "tl-g")).join("")}${x.ov.map((g) => seg(g[0], g[1], "", "tl-o")).join("")}</div><b class="tl-t">${fmt(sum(x.tot))}</b>${
         list
-          ? `</summary><div class="tl-e">${[...x.tot]
+          ? `</summary><div class="tl-e">${daySum(x.tot)}${[...x.tot]
               .sort(srt)
               .map((e) => todayEntry(e, 1))
               .join("")}</div>${fsBlock(x.dt)}</details>`
