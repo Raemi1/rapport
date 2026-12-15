@@ -1530,7 +1530,7 @@ details.card.st > summary {
 </style>
 </head>
 <body>
-<h1>Rapport <small class="mut" style="font-weight:400">v64</small></h1>
+<h1>Rapport <small class="mut" style="font-weight:400">v65</small></h1>
 <div id="app"></div><div id="print"></div>
 <script>
 /* ==========================================================================
@@ -1922,21 +1922,32 @@ function dayCalc(d) {
   // Regel: Eine Fahrt unter ABS Minuten direkt vor oder nach Arbeit beim selben Kunden (Lücke bis GAP Minuten)
   // zählt zur Arbeit. Sie bekommt im Rapport keine Zeit, die Arbeit beginnt (oder endet) dafür mit der Fahrt.
   // Beim Erfassen macht addEntry() dasselbe schon im Datenbestand; hier gilt es auch für alte und geänderte Einträge.
+  // Eine Arbeit nimmt je eine kurze Fahrt davor (h0) und danach (h1) auf. Arbeit und Zeit gehen vor einer anderen Fahrt.
+  // Folgen mehrere kurze Fahrten aufeinander, gehen alle in dieselbe Arbeit auf.
   X.forEach((x, i) => {
     if (x.t !== "F" || x.end - x.s >= ABS) return;
-    const ok = (y) => y && !y.host && !y.abs && y.t !== "P" && y.c === x.c,
+    const base = (y) => y && !y.abs && y.t !== "P" && y.c === x.c,
       nx = X[i + 1],
-      pv = X[i - 1];
-    if (ok(nx) && nx.s - x.end <= GAP && nx.s >= x.s) {
-      x.abs = nx;
-      x.side = 0;
-      nx.s = Math.min(nx.s, x.s);
-    } else if (ok(pv) && x.s - pv.end <= GAP) {
-      x.abs = pv;
-      x.side = 1;
-      pv.end = Math.max(pv.end, x.end);
-    }
-    if (x.abs) x.abs.host = 1;
+      pv = X[i - 1],
+      ok0 = (y) => base(y) && !y.h0 && y.s >= x.s && y.s - x.end <= GAP,
+      ok1 = (y) => base(y) && !y.h1 && x.s - y.end <= GAP,
+      to0 = (y) => {
+        x.abs = y;
+        x.side = 0;
+        y.h0 = 1;
+        y.s = Math.min(y.s, x.s);
+      },
+      to1 = (y) => {
+        x.abs = y;
+        x.side = 1;
+        y.h1 = 1;
+        y.end = Math.max(y.end, x.end);
+      };
+    if (ok0(nx) && nx.t !== "F") to0(nx);
+    else if (ok1(pv) && pv.t !== "F") to1(pv);
+    else if (ok0(nx)) to0(nx);
+    else if (ok1(pv)) to1(pv);
+    else if (pv && pv.abs && pv.side === 1 && pv.c === x.c && x.s - pv.end <= GAP) to1(pv.abs);
   });
   const Y = X.filter((x) => !x.abs).sort((a, b) => a.s - b.s || a.end - b.end);
   let prev = [{ k: -1e9, cost: 0, from: null, s: 0 }];
@@ -1967,9 +1978,13 @@ function dayCalc(d) {
   });
   let node = prev.length ? prev.reduce((m, c) => (c.cost < m.cost ? c : m)) : null;
   for (let i = Y.length - 1; i >= 0 && node; i--, node = node.from) out[Y[i].id] = [node.s, node.k * 15];
+  // Eine kurze Fahrt kann in eine andere kurze Fahrt aufgehen, die selbst zur Arbeit gehört (z.B. 3 + 2 Minuten vor der Arbeit):
+  // Sie folgt der Kette bis zur Arbeit.
   X.forEach((x) => {
-    if (x.abs && out[x.abs.id]) {
-      const v = out[x.abs.id][x.side];
+    let h = x.abs;
+    while (h && h.abs) h = h.abs;
+    if (h && out[h.id]) {
+      const v = out[h.id][x.side];
       out[x.id] = [v, v];
     }
   });
@@ -2062,7 +2077,7 @@ function typeName(e) {
 }
 
 // Fahrt auf Kunden verteilen (seit v62). Gilt je Tag (S.fs[Tag]). Alle Fahrten des Tages zu zahlenden Kunden (intern nicht) werden
-// gleichmässig auf die Kunden verteilt, die an diesem Tag selbst eine Fahrt haben (seit v64; Kunden ohne Fahrt bleiben aussen vor).
+// gleichmässig auf die Kunden verteilt, die an diesem Tag selbst eine Fahrt haben (seit v65; Kunden ohne Fahrt bleiben aussen vor).
 // Eine kurze Fahrt, die in der Arbeitszeit eingerechnet ist (absorbed), ist keine Fahrt in diesem Sinn: sie kommt nicht in den Topf,
 // ihre Kilometer bleiben beim Kunden, und ein Kunde mit nur einer solchen Fahrt bekommt keinen Anteil.
 // Zeit in Viertelstunden, Kilometer in ganzen km
@@ -2810,7 +2825,7 @@ function ncStart(q) {
 // Formular «Neuer Kunde». pre = vorbelegter Name und Ort (aus der Suche)
 function newCust(id, pre) {
   const names = [...new Set(S.customers.concat(S.archived).map((c) => c.split(", ")[0]))].sort();
-  return `<datalist id="dl">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist><label>Name (Vor- und Nachname oder Firma)</label><input id="${id}_n" list="dl" autocapitalize="words" autocomplete="off" value="${esc(pre ? pre.n : "")}" placeholder="z. B. Armin Eigenmann"><label>Ort</label><input id="${id}_o" autocapitalize="words" autocomplete="off" value="${esc(pre ? pre.o : "")}" placeholder="z. B. Rossheusern"><details style="margin-top:6px"><summary>Adresse (selten)</summary><input id="${id}_a" autocapitalize="words" autocomplete="off" placeholder="Strasse Nr., PLZ Ort"></details><div class="mut" style="margin-top:6px">Mehrere Standorte: gleichen Namen mit anderem Ort anlegen.</div><button class="sec" style="margin-top:10px" data-act="addcust" data-id="${id}">Kunde anlegen</button>`;
+  return `<datalist id="dl">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist><label>Name (Vor- und Nachname oder Firma)</label><input id="${id}_n" list="dl" autocapitalize="words" autocomplete="off" value="${esc(pre ? pre.n : "")}" placeholder="z. B. Max Muster"><label>Ort</label><input id="${id}_o" autocapitalize="words" autocomplete="off" value="${esc(pre ? pre.o : "")}" placeholder="z. B. Rossheusern"><details style="margin-top:6px"><summary>Adresse (selten)</summary><input id="${id}_a" autocapitalize="words" autocomplete="off" placeholder="Strasse Nr., PLZ Ort"></details><div class="mut" style="margin-top:6px">Mehrere Standorte: gleichen Namen mit anderem Ort anlegen.</div><button class="sec" style="margin-top:10px" data-act="addcust" data-id="${id}">Kunde anlegen</button>`;
 }
 
 // Benennt einen Kunden um, in allen Einträgen, Stichworten und Einstellungen
@@ -2958,7 +2973,7 @@ function totals(es, split, extra) {
   return `<div class="tot"><div class="tt"><b>Total ${fmt(sum(es))}</b>${kmSum(es) ? `<span>${km(kmSum(es))}</span>` : ""}</div>${p.map((x) => `<div class="ts"><small>${x[0]}</small><b>${fmt(x[1])}</b></div>`).join("")}${extra || ""}</div>`;
 }
 
-// Gesamtdaten eines aufgeklappten Tages (seit v64, Tab Woche), für Übersicht und Kontrolle: Total und km, Stunden je Art,
+// Gesamtdaten eines aufgeklappten Tages (seit v65, Tab Woche), für Übersicht und Kontrolle: Total und km, Stunden je Art,
 // km mit Anhänger und je Kunde (intern gesammelt) Stunden und km. Es zählen die echten Einträge, wie in der Zeitleiste.
 function daySum(es) {
   if (!es.length) return "";
@@ -3068,7 +3083,7 @@ const tlCol = (e) => {
   return "background:" + kcOf(e.c) + (e.t === "F" ? ";opacity:.42" : "");
 };
 
-// Initialen eines Kunden, jede mit Punkt (seit v64): erster Buchstabe des ersten und des letzten Wortes
+// Initialen eines Kunden, jede mit Punkt (seit v65): erster Buchstabe des ersten und des letzten Wortes
 // («Hans Müller» gibt «H.M.», «Müller» gibt «M.»). Rechtsformen und Bindewörter zählen nicht («Meier AG» gibt «M.», «Frei Haustechnik AG» gibt «F.H.»)
 const RECHTSFORM = /^(ag|gmbh|sa|sàrl|sarl|kg|ltd|inc|co\.?|&|\+|und)$/i;
 function initOf(c) {
@@ -3492,7 +3507,7 @@ const weekNav = () => {
   return `<div class="nav"><button class="sec" data-act="wk" data-n="-7" aria-label="Vorwoche">‹</button><b>KW ${kw(wk)}<br><span class="mut">${fd(wk)}–${fd(end)}${end.slice(0, 4)}</span></b><button class="sec" data-act="wk" data-n="7" aria-label="Nächste Woche">›</button></div>`;
 };
 
-// Kunden der gewählten Woche (Name ohne Ort, seit v64): mit Einträgen, laufender Tätigkeit oder Stichworten in dieser Woche
+// Kunden der gewählten Woche (Name ohne Ort, seit v65): mit Einträgen, laufender Tätigkeit oder Stichworten in dieser Woche
 function weekBases() {
   const e6 = addDays(wk, 6),
     s = new Set();
@@ -3511,9 +3526,11 @@ function viewKunden() {
   const { ef: es } = weekData(),
     op = openPendBy(),
     wb = weekBases(),
-    bases = [...new Set(S.customers.map(baseOf))].sort((a, b) => isInt(a) - isInt(b) || a.localeCompare(b)),
+    // Wer in dieser Woche Einträge hat, steht in der Liste, auch wenn der Kunde inzwischen archiviert oder entfernt ist (sonst fehlte sein Rapport)
+    bases = [...new Set(S.customers.map(baseOf).concat([...wb]))].sort((a, b) => isInt(a) - isInt(b) || a.localeCompare(b)),
     nw = bases.filter((g) => !wb.has(g)).length,
-    nm = (g) => [g].concat(S.customers.filter((c) => baseOf(c) === g)).join(" ").toLowerCase(),
+    nm = (g) => [g].concat(S.customers.concat(S.archived).filter((c) => baseOf(c) === g)).join(" ").toLowerCase(),
+    ar = (g) => !S.customers.some((c) => baseOf(c) === g) && S.archived.some((c) => baseOf(c) === g),
     vis = (g) => cOpen === g || (kcq ? nm(g).includes(kcq) : wb.has(g));
   let h = weekNav() + pendCard() + doneCard();
   h += `<div class="card"><h2>Kunden</h2>${nw ? `<input id="kcsearch" type="search" autocomplete="off" enterkeyhint="search" placeholder="Kunde suchen …" value="${esc(kcq)}" style="margin-bottom:6px"><div class="mut" style="font-size:.8rem;margin-bottom:6px">Hier stehen die Kunden dieser Woche. Alle anderen findest du über die Suche.</div>` : ""}`;
@@ -3521,7 +3538,7 @@ function viewKunden() {
     .map((g) => {
       const ge = es.filter((e) => e.c && baseOf(e.c) === g),
         hide = !vis(g);
-      return `<details class="cd" data-c="${esc(g)}" data-n="${esc(nm(g))}" data-w="${wb.has(g) ? 1 : 0}" ${cOpen === g ? "open" : ""}${hide ? " hidden" : ""}><summary class="li"><span>${dotsOf(g, es)}${esc(g)}${isInt(g) ? ' <small class="mut">intern</small>' : ""}${op[g] ? ` <small class="mut">· ${op[g]} offen</small>` : ""}</span><span class="mut" style="flex:0 0 auto">${kmSum(ge) ? km(kmSum(ge)) : ""}</span><b style="flex:0 0 auto">${ge.length ? fmt(sum(ge)) : ""}</b></summary>${cOpen === g ? '<div class="cb">' + custBody(g, ge) + "</div>" : ""}</details>`;
+      return `<details class="cd" data-c="${esc(g)}" data-n="${esc(nm(g))}" data-w="${wb.has(g) ? 1 : 0}" ${cOpen === g ? "open" : ""}${hide ? " hidden" : ""}><summary class="li"><span>${dotsOf(g, es)}${esc(g)}${isInt(g) ? ' <small class="mut">intern</small>' : ""}${ar(g) ? ' <small class="mut">archiviert</small>' : ""}${op[g] ? ` <small class="mut">· ${op[g]} offen</small>` : ""}</span><span class="mut" style="flex:0 0 auto">${kmSum(ge) ? km(kmSum(ge)) : ""}</span><b style="flex:0 0 auto">${ge.length ? fmt(sum(ge)) : ""}</b></summary>${cOpen === g ? '<div class="cb">' + custBody(g, ge) + "</div>" : ""}</details>`;
     })
     .join("");
   if (!bases.length) h += '<p class="mut">Noch kein Kunde. Neue Kunden legst du im Tab «Jetzt» an.</p>';
