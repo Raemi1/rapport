@@ -68,16 +68,19 @@ KUNDEN
   gewählten Tag kommen mit. Ohne Auswahl sind die Rapporte immer die ganze Woche.
 
 FAHRT AUF DIE KUNDEN VERTEILEN
-  Am Ende des Tages kannst du alle Fahrten (Zeit und Kilometer) gleichmässig auf die Kunden dieses Tages verteilen.
+  Am Ende des Tages kannst du alle Fahrten (Zeit und Kilometer) gleichmässig auf die Kunden verteilen, die an diesem Tag eine Fahrt hatten.
   Den Knopf «Fahrt auf Kunden verteilen» findest du im Tab «Woche», wenn du unter «Tage» den Tag antippst. Du siehst erst eine Vorschau, dann «Aufteilen».
-  Interne Kunden zählen nicht mit. Es braucht mindestens zwei Kunden mit Arbeit an diesem Tag.
+  Kunden ohne Fahrt an diesem Tag bekommen nichts und behalten ihre Einträge. Interne Kunden zählen nicht mit.
+  Eine kurze Fahrt unter 8 Minuten, die in der Arbeitszeit enthalten ist, zählt nicht als Fahrt: Der Kunde bekommt dafür
+  keinen Anteil, und ihre Kilometer bleiben bei ihm.
+  Es braucht mindestens zwei Kunden mit Fahrt.
   Im Kundenrapport steht die Fahrt dann als «Fahrt (anteilig)» ohne Uhrzeit. Liste, Zeitleiste und Wochenübersicht
   zeigen weiter die echten Fahrten. Mit «Aufteilung aufheben» ist alles wieder wie vorher.
   Die Anteile rechnen sich neu, wenn du danach noch Einträge änderst oder dazu trägst.
 
 FARBEN
   Jeder Kunde hat in einer Woche seine Farbe: als Punkt in den Listen und als Farbe im Balken. Die Buchstaben im Balken
-  sind die Initialen des Kunden. Fahrt ist heller, interne Arbeit gelb, Pause schraffiert.
+  sind die Initialen des Kunden, mit Punkten (H.M.). Fahrt ist heller, interne Arbeit gelb, Pause schraffiert.
   Rot gestrichelt ist eine Lücke, rot gefüllt eine Überschneidung.
 
 STICHWORTE UND PENDENZEN

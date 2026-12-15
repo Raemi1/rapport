@@ -1,6 +1,6 @@
-// Rapport: Offline-Dienst. Version v63. Bei jeder neuen Version dieselbe Nummer in VERSION und in index.html ändern.
+// Rapport: Offline-Dienst. Version v64. Bei jeder neuen Version dieselbe Nummer in VERSION und in index.html ändern.
 // Die Testversion im Ordner «test» hat ihren eigenen Dienst mit Namen «rapport-test-…»; dessen Speicher wird hier nie gelöscht.
-const VERSION = "rapport-v63";
+const VERSION = "rapport-v64";
 const PREFIX = "rapport-v";
 const DATEIEN = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", (e) => {
