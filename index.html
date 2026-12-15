@@ -799,9 +799,6 @@ html {
 body {
   padding-bottom: calc(var(--tabh) + 48px + env(safe-area-inset-bottom, 0px));
 }
-body.hasnow {
-  padding-bottom: calc(var(--tabh) + 116px + env(safe-area-inset-bottom, 0px));
-}
 .tabs {
   position: fixed;
   top: auto;
@@ -826,38 +823,6 @@ body .undo {
 }
 body .run button.stop[data-act="stop"] {
   bottom: calc(var(--tabh) + 10px + env(safe-area-inset-bottom, 0px));
-}
-.nowbar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--tabh) + env(safe-area-inset-bottom, 0px));
-  z-index: 29;
-  background: var(--run);
-  color: var(--runx);
-  border-top: 1px solid var(--bd);
-  padding: 8px 12px;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-.nowbar .nb {
-  flex: 1;
-  min-width: 0;
-  text-align: left;
-  background: transparent;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  padding: 4px 0;
-}
-.nowbar .nb b {
-  display: block;
-}
-.nowbar button.stop {
-  width: auto;
-  margin: 0;
-  padding: 14px 26px;
 }
 .kgrid {
   display: grid;
@@ -1507,10 +1472,46 @@ body .undo button {
   white-space: nowrap;
   flex: none;
 }
+/* v63: vier Tabs mit Zahnrad, Punkt am Tab «Jetzt» wenn etwas läuft, Suche mit «neu anlegen» */
+.tabs button.gear {
+  flex: 0 0 22%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tabs button svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+.tabs .rdot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--bad);
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.tabs button.on .rdot {
+  box-shadow: 0 0 0 2px var(--inkx);
+}
+.chip.new {
+  border-style: dashed;
+  background: transparent;
+}
+.chip.arc small {
+  display: block;
+  font-weight: 400;
+  opacity: 0.8;
+}
+details.card.st > summary {
+  padding-left: 2px;
+}
 </style>
 </head>
 <body>
-<h1>Rapport <small class="mut" style="font-weight:400">v62</small></h1>
+<h1>Rapport <small class="mut" style="font-weight:400">v63</small></h1>
 <div id="app"></div><div id="print"></div>
 <script>
 /* ==========================================================================
@@ -1611,7 +1612,7 @@ function bkText() {
   if (!st.b) return st.warn ? "Noch nie gesichert. Die ersten Zeiten sind seit " + st.since + " Tagen auf diesem Handy." : "Noch nie gesichert.";
   return "Zuletzt gesichert: " + (st.days === 0 ? "heute" : st.days === 1 ? "gestern" : "vor " + st.days + " Tagen") + " (" + fd(st.b) + ")";
 }
-// Hinweiskarte oben auf jedem Tab ausser «Mehr»
+// Hinweiskarte oben auf jedem Tab ausser den Einstellungen (⚙)
 function bkBanner() {
   const st = bkState();
   if (!st.warn || tab === "s") return "";
@@ -1768,7 +1769,7 @@ try {
           (normBad === 1
             ? " konnte nicht gelesen werden und wird"
             : " konnten nicht gelesen werden und werden") +
-          " nicht angezeigt. Die ursprünglichen Daten sind aufbewahrt: im Tab «Mehr» unter «Speicher».",
+          " nicht angezeigt. Die ursprünglichen Daten sind aufbewahrt: unter ⚙ (Einstellungen) bei «Speicher».",
       );
     }
   }
@@ -1790,7 +1791,7 @@ function save() {
   } catch (e) {
     if (!saveFail)
       alert(
-        "Speichern nicht möglich. Die Seite nicht schliessen und im Tab «Mehr» sofort eine Sicherung erstellen.",
+        "Speichern nicht möglich. Die Seite nicht schliessen und unter ⚙ (Einstellungen) sofort eine Sicherung erstellen.",
       );
     saveFail = true;
   }
@@ -2135,7 +2136,7 @@ const EXTRA = [
    3  ZUSTAND DER OBERFLÄCHE  (was ist offen, was wird gerade bearbeitet; wird nicht gespeichert)
    ========================================================================== */
 
-// tab = offener Tab (e Erfassen, h Heute, w Woche, s Mehr), wk = Montag der angezeigten Woche, exp = Text von «Rapport als Text»
+// tab = offener Tab (e Jetzt, w Woche, k Kunden, s Einstellungen mit Zahnrad), wk = Montag der angezeigten Woche, exp = Text von «Rapport als Text»
 let tab = "e",
   wk = monday(today()),
   exp = "";
@@ -2168,10 +2169,15 @@ let undo = null,
   ut = 0,
   opOpen = false,
   odOpen = false,
-  rqOpen = false,
   dOpen = "",
   fsOpen = "",
   cOpen = "";
+
+// «Neuer Kunde» in «Jetzt»: aufgeklappt und mit dem Suchtext vorbelegt (gilt nur für ein einziges Zeichnen), Fokus setzen, zum Nachtrag springen
+let ncOpen = false,
+  ncPre = null,
+  ncFocus = "",
+  goM = false;
 
 // Blendet in «Kunden verwalten» Zeilen aus, die nicht zum Suchtext passen
 const kvHide = (x) => (kvq && rn !== x && !x.toLowerCase().includes(kvq) ? " hidden" : "");
@@ -2659,10 +2665,11 @@ function quickNote(c, w, run) {
   const n = getN(w, c),
     st = run ? ' style="color:inherit;border-color:currentColor"' : "",
     o = n.p.filter((x) => !x.d).length;
-  return `<label${run ? ' style="color:inherit"' : ""}>Notieren: ausgeführt, Material, Pendenz</label><div class="add" style="margin-top:0;flex-wrap:wrap"><input data-ni="1" style="flex:1 1 100%" placeholder="Diktieren oder tippen" enterkeyhint="done"><button class="sec qn"${st} data-act="nadd" data-w="${esc(w)}" data-c="${esc(c)}" data-l="a">+ Ausgeführt</button><button class="sec qn"${st} data-act="nadd" data-w="${esc(w)}" data-c="${esc(c)}" data-l="m">+ Material</button><button class="sec qn"${st} data-act="nadd" data-w="${esc(w)}" data-c="${esc(c)}" data-l="p">+ Pendenz</button><div class="sym">${SYM.map((x) => `<button class="sec"${st} data-act="ins" data-t="${esc(x)}">${esc(x.trim())}</button>`).join("")}</div></div>${listHtml(c, w, "a", "Ausgeführt diese Woche", false, true)}${listHtml(c, w, "m", "Material diese Woche", false, true)}${listHtml(c, w, "p", "Pendenzen diese Woche", false, true)}`;
+  return `<label${run ? ' style="color:inherit"' : ""}>Notieren: ausgeführt, Material, Pendenz</label><div class="add" style="margin-top:0;flex-wrap:wrap"><input data-ni="1" style="flex:1 1 100%" placeholder="Diktieren oder tippen" enterkeyhint="done"><button class="sec qn"${st} data-act="nadd" data-w="${esc(w)}" data-c="${esc(c)}" data-l="a">+ Ausgeführt</button><button class="sec qn"${st} data-act="nadd" data-w="${esc(w)}" data-c="${esc(c)}" data-l="m">+ Material</button><button class="sec qn"${st} data-act="nadd" data-w="${esc(w)}" data-c="${esc(c)}" data-l="p">+ Pendenz</button><div class="sym">${SYM.map((x) => `<button class="sec"${st} data-act="ins" data-t="${esc(x)}">${esc(x.trim())}</button>`).join("")}</div></div>${listHtml(c, w, "a", "Ausgeführt diese Woche", false, true)}${listHtml(c, w, "m", "Material diese Woche", false, true)}${listHtml(c, w, "p", "Pendenzen diese Woche", false, true)}${listHtml(c, w, "p", "Offene Pendenzen aus früheren Wochen", true, true)}`;
 }
 
-// Karte «Offene Pendenzen» über alle Kunden (Tab Woche)
+// Karte «Offene Pendenzen» über alle Kunden (Tab «Kunden»). Text und Arbeitstag lassen sich hier direkt ändern.
+// Roter Rand, solange etwas offen ist (seit v63)
 function pendCard() {
   const g = Object.create(null);
   Object.keys(S.notes)
@@ -2672,16 +2679,16 @@ function pendCard() {
         w = k.slice(0, i),
         c = k.slice(i + 1);
       getN(w, c).p.forEach((x, j) => {
-        if (!x.d) (g[c] = g[c] || []).push({ w, j, x });
+        if (!x.d) (g[c] = g[c] || []).push({ w, i: j, x });
       });
     });
   const cs = Object.keys(g).sort(),
     n = cs.reduce((a, c) => a + g[c].length, 0);
-  if (!n) return "";
-  return `<details class="card" id="op" ${opOpen ? "open" : ""}><summary><b>Offene Pendenzen</b> · ${n} · alle Kunden</summary>${cs.map((c) => `<label class="pc">${esc(c)}</label>` + g[c].map(({ w, j, x }) => `<div class="li"><input type="checkbox" data-f="ndone" data-w="${esc(w)}" data-c="${esc(c)}" data-i="${j}" aria-label="erledigt"><span>${esc(x.t)} <small class="mut">${esc(noteTag(x, w, c))}</small></span></div>`).join("")).join("")}</details>`;
+  return `<details class="card${n ? " st warn" : ""}" id="op" ${opOpen ? "open" : ""}><summary><b>Offene Pendenzen</b> · ${n}${n ? " · alle Kunden" : ""}</summary>${n ? '<div class="mut" style="font-size:.8rem;margin:6px 0">Text antippen zum Ändern, Kästchen = erledigt.</div>' : '<div class="mut" style="margin-top:6px">Keine offenen Pendenzen.</div>'}${cs.map((c) => `<label class="pc">${esc(c)}</label>` + g[c].map((o) => noteLi(c, "p", o)).join("")).join("")}</details>`;
 }
 
-// Karte «Erledigte Pendenzen» über alle Kunden (Tab Woche): zeigt, was schon abgehakt ist (neueste zuerst), und lässt es wieder öffnen
+// Karte «Erledigte Pendenzen» über alle Kunden (Tab «Kunden»): steht immer da, auch ohne Einträge. Neueste zuerst, wieder öffnen,
+// ändern und löschen möglich. Erledigte stehen nicht auf dem Rapport
 function doneCard() {
   const all = [];
   Object.keys(S.notes)
@@ -2691,26 +2698,15 @@ function doneCard() {
         w = k.slice(0, i),
         c = k.slice(i + 1);
       getN(w, c).p.forEach((x, j) => {
-        if (x.d) all.push({ w, c, j, x });
+        if (x.d) all.push({ w, c, i: j, x });
       });
     });
-  if (!all.length) return "";
   const key = (o) => o.x.ed || nDay(o.x) || o.w,
     show = all.sort((a, b) => (key(a) < key(b) ? 1 : key(a) > key(b) ? -1 : 0)).slice(0, 100),
     cs = [...new Set(show.map((o) => o.c))].sort();
-  return `<details class="card" id="od" ${odOpen ? "open" : ""}><summary><b>Erledigte Pendenzen</b> · ${all.length} · alle Kunden</summary><div class="mut" style="font-size:.8rem;margin:6px 0">Erledigte stehen nur hier, nicht auf dem Rapport. Mit × löschen.</div>${cs
-    .map(
-      (c) =>
-        `<label class="pc">${esc(c)}</label>` +
-        show
-          .filter((o) => o.c === c)
-          .map(
-            ({ w, j, x }) =>
-              `<div class="li"><input type="checkbox" checked data-f="ndone" data-w="${esc(w)}" data-c="${esc(c)}" data-i="${j}" aria-label="wieder öffnen"><span class="dn">${esc(x.t)} <small class="mut">notiert ${esc(nDay(x) ? fd(nDay(x)) : "KW " + kw(w))}${x.ed ? " · erledigt " + esc(fd(x.ed)) : ""}</small></span><button class="x" data-act="ndel" data-w="${esc(w)}" data-c="${esc(c)}" data-i="${j}" data-l="p" aria-label="Entfernen">×</button></div>`,
-          )
-          .join(""),
-    )
-    .join("")}${all.length > 100 ? `<div class="mut" style="margin-top:8px">${all.length - 100} ältere nicht angezeigt.</div>` : ""}<div class="add" style="margin-top:10px"><button class="sec" data-act="ndelall">Alle erledigten löschen</button></div></details>`;
+  return `<details class="card" id="od" ${odOpen ? "open" : ""}><summary><b>Erledigte Pendenzen</b> · ${all.length}${all.length ? " · alle Kunden" : ""}</summary>${all.length ? '<div class="mut" style="font-size:.8rem;margin:6px 0">Erledigte stehen nur hier, nicht auf dem Rapport. Kästchen = wieder öffnen, × = löschen.</div>' : '<div class="mut" style="margin-top:6px">Noch nichts erledigt. Abgehakte Pendenzen stehen hier und nicht mehr auf dem Rapport.</div>'}${cs
+    .map((c) => `<label class="pc">${esc(c)}</label>` + show.filter((o) => o.c === c).map((o) => noteLi(c, "p", o)).join(""))
+    .join("")}${all.length > 100 ? `<div class="mut" style="margin-top:8px">${all.length - 100} ältere nicht angezeigt.</div>` : ""}${all.length ? '<div class="add" style="margin-top:10px"><button class="sec" data-act="ndelall">Alle erledigten löschen</button></div>' : ""}</details>`;
 }
 
 
@@ -2756,10 +2752,41 @@ const custFind = (q) => {
     : [];
 };
 
-// Formular «Neuer Kunde»
-function newCust(id) {
+// Archivierte Kunden zum Suchtext (höchstens fünf)
+const arFind = (q) => {
+  q = String(q || "").trim().toLowerCase();
+  return q ? S.archived.filter((c) => c.toLowerCase().includes(q)).sort(lc).slice(0, 5) : [];
+};
+// Ein archivierter Treffer als Knopf: Antippen reaktiviert den Kunden (act = sunc im Tab «Jetzt», munc im Nachtrag)
+const arChip = (c, act) =>
+  `<button class="chip arc" data-act="${act}" data-c="${esc(c)}">${esc(c)}<small>archiviert · antippen zum Reaktivieren</small></button>`;
+
+// Treffer der Kundensuche im Tab «Jetzt»: aktive Kunden, archivierte und «neu anlegen» mit dem Suchtext
+function srchRes(q) {
+  const t = String(q || "").trim();
+  if (!t) return S.sel && !isInt(S.sel) && !recentCusts().includes(S.sel) ? custChip(S.sel) : "";
+  const low = t.toLowerCase(),
+    exact = S.customers.concat(S.archived).some((c) => c.toLowerCase() === low);
+  return (
+    custFind(t).map(custChip).join("") +
+    arFind(t).map((c) => arChip(c, "sunc")).join("") +
+    (exact ? "" : `<button class="chip new" data-act="newfrom" data-q="${esc(t)}">+ «${esc(t)}» als neuen Kunden anlegen</button>`)
+  );
+}
+
+// «Neuer Kunde» aufklappen und mit dem Suchtext füllen («Müller, Bern» gibt Name Müller und Ort Bern)
+function ncStart(q) {
+  q = String(q || "").trim();
+  const i = q.indexOf(",");
+  ncPre = i < 0 ? { n: cap(q), o: "" } : { n: cap(q.slice(0, i)), o: cap(q.slice(i + 1)) };
+  ncOpen = true;
+  ncFocus = ncPre.n && !ncPre.o ? "q_o" : "q_n";
+}
+
+// Formular «Neuer Kunde». pre = vorbelegter Name und Ort (aus der Suche)
+function newCust(id, pre) {
   const names = [...new Set(S.customers.concat(S.archived).map((c) => c.split(", ")[0]))].sort();
-  return `<datalist id="dl">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist><label>Name (Vor- und Nachname oder Firma)</label><input id="${id}_n" list="dl" autocapitalize="words" autocomplete="off" placeholder="z. B. Armin Eigenmann"><label>Ort</label><input id="${id}_o" autocapitalize="words" autocomplete="off" placeholder="z. B. Rossheusern"><details style="margin-top:6px"><summary>Adresse (selten)</summary><input id="${id}_a" autocapitalize="words" autocomplete="off" placeholder="Strasse Nr., PLZ Ort"></details><div class="mut" style="margin-top:6px">Mehrere Standorte: gleichen Namen mit anderem Ort anlegen.</div><button class="sec" style="margin-top:10px" data-act="addcust" data-id="${id}">Kunde anlegen</button>`;
+  return `<datalist id="dl">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist><label>Name (Vor- und Nachname oder Firma)</label><input id="${id}_n" list="dl" autocapitalize="words" autocomplete="off" value="${esc(pre ? pre.n : "")}" placeholder="z. B. Armin Eigenmann"><label>Ort</label><input id="${id}_o" autocapitalize="words" autocomplete="off" value="${esc(pre ? pre.o : "")}" placeholder="z. B. Rossheusern"><details style="margin-top:6px"><summary>Adresse (selten)</summary><input id="${id}_a" autocapitalize="words" autocomplete="off" placeholder="Strasse Nr., PLZ Ort"></details><div class="mut" style="margin-top:6px">Mehrere Standorte: gleichen Namen mit anderem Ort anlegen.</div><button class="sec" style="margin-top:10px" data-act="addcust" data-id="${id}">Kunde anlegen</button>`;
 }
 
 // Benennt einen Kunden um, in allen Einträgen, Stichworten und Einstellungen
@@ -2974,7 +3001,7 @@ const pale = (hex) => {
     mix = (v) => Math.round(v * 0.42 + 255 * 0.58);
   return "#" + [mix(n >> 16), mix((n >> 8) & 255), mix(n & 255)].map((v) => v.toString(16).padStart(2, "0")).join("");
 };
-// Interne Kunden: drei Gelbtöne nach Reihenfolge in der Liste unter «Mehr» (Gelb, Ocker, Sand), danach von vorne (seit v57)
+// Interne Kunden: drei Gelbtöne nach Reihenfolge in der Liste unter ⚙ (Gelb, Ocker, Sand), danach von vorne (seit v57)
 const IC = ["#d9b530", "#b8862b", "#e6d58a"];
 const icOf = (c) => IC[Math.max(0, S.intern.indexOf(baseOf(c || ""))) % IC.length];
 const TL = {
@@ -3024,7 +3051,7 @@ function timeline(days, list) {
     step = hi - lo > 480 ? 120 : 60,
     ax = [];
   for (let m = lo; m <= hi; m += step) ax.push(`<span style="left:${P(m)}%">${m / 60}</span>`);
-  if (D[0].dt) kcBuild(monday(D[0].dt)); // Tab «Heute» übergibt kein Datum; dort hat viewToday die Farben schon gesetzt
+  if (D[0].dt) kcBuild(monday(D[0].dt));
   const leg = list
     ? `<div class="tl-l">${[
         ["Arbeit (Farbe und Initialen je Kunde)", "background:" + KC[0]],
@@ -3080,28 +3107,23 @@ function fsBlock(d) {
   return `<button class="sec" style="width:100%;margin-top:10px" data-act="fsopen" data-d="${esc(d)}">Fahrt auf Kunden verteilen</button>`;
 }
 
-// Karte «Tage» im Tab «Woche»
+// Karte «Tage» im Tab «Woche». Lücken und Überschneidungen stehen als Zeile darüber und rot markiert bei den Tagen
 function dayCard(es) {
   const d = {};
   es.forEach((e) => (d[e.d] = d[e.d] || []).push(e));
-  const k = Object.keys(d).sort();
+  const k = Object.keys(d).sort(),
+    st = weekIssues(es),
+    parts = [];
+  if (st.gaps) parts.push(st.gaps + (st.gaps === 1 ? " Lücke" : " Lücken"));
+  if (st.ov) parts.push(st.ov + (st.ov === 1 ? " Überschneidung" : " Überschneidungen"));
   return k.length
-    ? `<div class="card"><h2>Tage</h2>${timeline(
+    ? `<div class="card"><h2>Tage</h2>${parts.length ? `<div class="mut" style="font-size:.8rem;margin:-4px 0 8px">Rot markiert: ${parts.join(" · ")}</div>` : ""}${timeline(
         k.map((x) => [fd(x), d[x], d[x], x]),
         1,
       )}</div>`
     : "";
 }
 
-
-// Auf Tabs ausser «Jetzt» genügt bei Arbeit, Zusatzarbeit und Pause eine schmale feste Leiste mit Stopp.
-// Fahrt (Kilometer) und interne Arbeit (Beschrieb) brauchen weiter die volle Karte.
-function nowBar() {
-  const r = S.running;
-  if (!r || tab === "e") return "";
-  if (r.t === "F" || (isInt(r.c) && r.t !== "Z")) return "";
-  return `<div class="nowbar"><button class="nb" data-act="tab" data-v="e"><b>${esc(typeName(r))}${r.c ? " · " + esc(r.c) : ""}</b><span>seit ${r.d !== today() ? fd(r.d) + " " : ""}${esc(r.s)}<span id="tmr"></span></span></button><button class="stop" data-act="stop">${r.t === "P" ? "Pause beenden" : "Stopp"}</button></div>`;
-}
 
 // Startzeit der laufenden Tätigkeit ändern (seit v62). Nur die Startzeit. Liegt direkt davor (Ende = alter Start) eine Fahrt zum
 // gleichen Kunden und beginnt die Tätigkeit früher, endet diese Fahrt jetzt zur neuen Startzeit. Alles andere bleibt, wie es ist.
@@ -3126,16 +3148,13 @@ function setStart(v) {
   });
 }
 
-// Die gelbe Karte der laufenden Tätigkeit, steht auf jedem Tab zuoberst
+// Die gelbe Karte der laufenden Tätigkeit. Sie steht nur im Tab «Jetzt» (seit v63)
 function runCard() {
   const r = S.running;
   if (!r) return "";
-  // Im Tab «Erfassen» stehen die drei Knöpfe direkt unter der Kopfzeile, damit man zum Wechseln nicht scrollen muss
-  const sw =
-    tab === "e"
-      ? `<div class="nx">${S.sel && S.sel !== r.c ? `<label style="color:inherit">Nächste Tätigkeit für ${esc(S.sel)}</label>` : ""}${bigButtons()}</div>`
-      : "";
-  return `<div class="card run"><b>${esc(typeName(r))}${r.c ? " · " + esc(r.c) : ""}</b> seit ${r.d !== today() ? fd(r.d) + " " : ""}<input id="rst" class="rst" type="time" value="${esc(r.s)}" aria-label="Startzeit ändern" title="Startzeit ändern"><span class="rsti" aria-hidden="true">✎</span><span id="tmr"></span>${sw}${isInt(r.c) && r.t !== "Z" ? `<label style="color:inherit">Was wird gemacht?</label><input id="rdet" value="${esc(r.detail || "")}" placeholder="Beschrieb für diesen Abschnitt" enterkeyhint="done"><button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:8px" data-act="nextseg">Nächster Abschnitt (neuer Beschrieb)</button>` : ""}${r.t === "F" ? `<label style="color:inherit">Kilometer (optional)</label><input id="rkm" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.km || "")}" placeholder="km"><label class="an" style="color:inherit;margin-top:8px"><input id="ran" type="checkbox" ${r.a ? "checked" : ""}> mit Anhänger</label><button class="stop" style="background:var(--ink);color:var(--inkx)" data-act="arrived">Angekommen: Arbeit starten</button>` : ""}${r.c && !isInt(r.c) ? (tab === "e" ? quickNote(r.c, monday(r.d), 1) : `<details id="rq" ${rqOpen ? "open" : ""} style="margin-top:6px"><summary>Notiz erfassen</summary>${quickNote(r.c, monday(r.d), 1)}</details>`) : ""}${r.c && !isInt(r.c) && (r.t === "A" || r.t === "Z") ? `<button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:10px" data-act="finish" data-c="${esc(baseOf(r.c))}">Beim Kunden fertig<small style="display:block;font-weight:400">Rückfahrt eintragen, Rapport zeigen</small></button>` : ""}<button class="stop" data-act="stop">${r.t === "P" ? (S.resume ? "Pause beenden, weiter mit " + esc(typeName(S.resume)) + (S.resume.c ? " · " + esc(S.resume.c) : "") : "Pause beenden") : "Stopp"}</button></div>`;
+  // Die drei Knöpfe stehen direkt unter der Kopfzeile, damit man zum Wechseln nicht scrollen muss
+  const sw = `<div class="nx">${S.sel && S.sel !== r.c ? `<label style="color:inherit">Nächste Tätigkeit für ${esc(S.sel)}</label>` : ""}${bigButtons()}</div>`;
+  return `<div class="card run"><b>${esc(typeName(r))}${r.c ? " · " + esc(r.c) : ""}</b> seit ${r.d !== today() ? fd(r.d) + " " : ""}<input id="rst" class="rst" type="time" value="${esc(r.s)}" aria-label="Startzeit ändern" title="Startzeit ändern"><span class="rsti" aria-hidden="true">✎</span><span id="tmr"></span>${sw}${isInt(r.c) && r.t !== "Z" ? `<label style="color:inherit">Was wird gemacht?</label><input id="rdet" value="${esc(r.detail || "")}" placeholder="Beschrieb für diesen Abschnitt" enterkeyhint="done"><button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:8px" data-act="nextseg">Nächster Abschnitt (neuer Beschrieb)</button>` : ""}${r.t === "F" ? `<label style="color:inherit">Kilometer (optional)</label><input id="rkm" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.km || "")}" placeholder="km"><label class="an" style="color:inherit;margin-top:8px"><input id="ran" type="checkbox" ${r.a ? "checked" : ""}> mit Anhänger</label><button class="stop" style="background:var(--ink);color:var(--inkx)" data-act="arrived">Angekommen: Arbeit starten</button>` : ""}${r.c && !isInt(r.c) ? quickNote(r.c, monday(r.d), 1) : ""}${r.c && !isInt(r.c) && (r.t === "A" || r.t === "Z") ? `<button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:10px" data-act="finish" data-c="${esc(baseOf(r.c))}">Beim Kunden fertig<small style="display:block;font-weight:400">Rückfahrt eintragen, Rapport zeigen</small></button>` : ""}<button class="stop" data-act="stop">${r.t === "P" ? (S.resume ? "Pause beenden, weiter mit " + esc(typeName(S.resume)) + (S.resume.c ? " · " + esc(S.resume.c) : "") : "Pause beenden") : "Stopp"}</button></div>`;
 }
 
 
@@ -3165,16 +3184,20 @@ function viewEntry() {
   let h = '<div class="card"><h2>Kunde</h2>';
   if (ints.length) h += `<div class="chips">${ints.map(chip).join("")}</div>`;
   if (quick.length) h += `<label>Zuletzt</label><div class="kgrid">${quick.map(custTile).join("")}</div>`;
-  if (others.length)
+  if (S.customers.length || S.archived.length)
     h += `<label>Kunde suchen</label><input id="csearch" type="search" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Name oder Ort eintippen …"><div id="cres" class="chips" style="margin-top:8px">${others.includes(S.sel) ? chip(S.sel) : ""}</div>`;
   if (!S.customers.length) h += '<span class="mut">Noch kein Kunde.</span>';
-  h += `<details style="margin-top:8px"><summary>Neuer Kunde</summary>${newCust("q")}</details>`;
+  const nco = ncOpen,
+    ncp = ncPre;
+  ncOpen = false;
+  ncPre = null;
+  h += `<details id="nc" style="margin-top:8px" ${nco ? "open" : ""}><summary>Neuer Kunde</summary>${newCust("q", ncp)}</details>`;
   // Läuft eine Tätigkeit, stehen die drei Knöpfe oben in der gelben Karte (runCard), sonst hier unter der Kundenwahl
   if (!r) h += bigButtons();
   h += `<details ${r && r.t === "Z" ? "open" : ""}><summary><b>Weitere Tätigkeiten</b></summary><div class="chips extra-actions" style="margin-top:8px">${EXTRA.map((x) => `<button class="chip${cur("Z", x)}" data-act="startZ" data-detail="${esc(x)}" ${S.sel ? "" : "disabled"}>${esc(x)}</button>`).join("")}</div></details></div>`;
   const te = S.entries.filter((e) => e.d === today());
   if (te.length)
-    h += `<button class="sec strip" data-act="tab" data-v="h"><span>Heute ${fmt(sum(te))}${kmSum(te) ? " · " + km(kmSum(te)) : ""}</span><span>Liste ›</span></button>`;
+    h += `<button class="sec strip" data-act="totoday"><span>Heute ${fmt(sum(te))}${kmSum(te) ? " · " + km(kmSum(te)) : ""}</span><span>Ansehen ›</span></button>`;
   if (!r && S.sel)
     h += `<div class="card"><b>${esc(S.sel)}</b>${quickNote(S.sel, monday(today()))}<button class="sec" style="width:100%;margin-top:10px" data-act="gonach">Zeit nachtragen für ${esc(baseOf(S.sel))}</button></div>`;
   return h;
@@ -3185,16 +3208,6 @@ function viewEntry() {
    9  TAB «HEUTE» UND «EINTRAG NACHTRAGEN»
    ========================================================================== */
 
-// Baut den Tab «Heute»: Total, Zeitleiste und Liste der heutigen Einträge
-function viewToday() {
-  kcBuild(monday(today()));
-  const es = S.entries.filter((e) => e.d === today()).sort((a, b) => tm(a.s) - tm(b.s)),
-    r = S.running;
-  const ru = r && r.d === today() && r.s !== nowHM() ? [{ ...r, id: "run", e: nowHM(), km: 0 }] : [],
-    al = es.concat(ru);
-  return `<div class="card"><h2>Heute · ${fd(today())}</h2>${totals(al, 1)}${ru.length ? `<div class="mut" style="font-size:.8rem;margin-top:4px">Inklusive laufender Tätigkeit bis ${nowHM()}.</div>` : ""}${timeline([[fd(today()), al, al]])}${es.length ? `<div class="tl-e" style="margin-top:10px">${es.map((e) => todayEntry(e, 1)).join("")}</div><div class="mut" style="font-size:.8rem;margin-top:6px">Eintrag antippen zum Ändern.</div>` : '<p class="mut">Noch keine gespeicherten Einträge heute.</p>'}${fsBlock(today())}</div>`;
-}
-
 // Ein Kunden-Knopf im Nachtrag-Formular
 const mChip = (c, sel) =>
   `<button class="chip cust ${isInt(c) ? "int " : ""}${sel === c ? "on" : ""}" aria-pressed="${sel === c}" data-act="msel" data-c="${esc(c)}">${esc(c)}</button>`;
@@ -3204,9 +3217,13 @@ function mChips(sel, q) {
   const ints = S.customers.filter(isInt).sort(lc),
     m = custFind(q || "").filter((c) => !isInt(c)),
     l = [...new Set(ints.concat(sel && S.customers.includes(sel) ? [sel] : [], m))];
+  const ar = arFind(q);
   return (
     l.map((c) => mChip(c, sel)).join("") +
-    (q && q.trim() && !custFind(q).length ? '<span class="mut">Kein Kunde gefunden.</span>' : "")
+    ar.map((c) => arChip(c, "munc")).join("") +
+    (q && q.trim() && !custFind(q).length && !ar.length
+      ? '<span class="mut">Kein Kunde gefunden. Neue Kunden legst du im Tab «Jetzt» an.</span>'
+      : "")
   );
 }
 
@@ -3227,14 +3244,14 @@ function mVis() {
   if (z) z.hidden = !(v === "Z" || (isInt(c) && v !== "P"));
 }
 
-// Formular «Eintrag nachtragen» (Tab Heute und Woche)
+// Formular «Eintrag nachtragen» (nur im Tab «Woche»)
 function nachForm() {
   const cs = S.customers
     .filter(isInt)
     .sort(lc)
     .concat(S.customers.filter((c) => !isInt(c)).sort(lc));
   const mc = mf && cs.includes(mf.c) ? mf.c : cs.includes(S.sel) ? S.sel : "",
-    dd = (mf && mf.d) || (tab === "w" ? dflt() : today());
+    dd = (mf && mf.d) || dflt();
   return (
     `<details class="card" id="mform" ${mOpen ? "open" : ""}><summary><b>Eintrag nachtragen</b></summary>` +
     (mlast ? `<div class="mut" style="margin-top:6px">✓ ${esc(mlast)}</div>` : "") +
@@ -3326,45 +3343,14 @@ function weekIssues(es) {
   return { gaps, ov };
 }
 
-// Statuskarte: was vor dem Abschluss der Woche noch zu prüfen ist
-function statusCard(es) {
-  if (!es.length) return "";
-  const st = weekIssues(es),
-    np = openPendCount(),
-    parts = [];
-  if (st.gaps) parts.push(st.gaps + (st.gaps === 1 ? " Lücke" : " Lücken"));
-  if (st.ov) parts.push(st.ov + (st.ov === 1 ? " Überschneidung" : " Überschneidungen"));
-  if (np) parts.push(np + (np === 1 ? " offene Pendenz" : " offene Pendenzen"));
-  return parts.length
-    ? `<div class="card st warn"><b>Zu prüfen:</b> ${parts.join(" · ")}<div class="mut" style="font-size:.8rem;margin-top:4px">${[st.gaps || st.ov ? "Rot markiert unter «Tage»." : "", np ? "Pendenzen weiter unten." : ""].filter(Boolean).join(" ")}</div></div>`
-    : '<div class="card st ok"><b>Bereit zum Abschluss.</b> Keine Lücken, keine Überschneidungen, keine offenen Pendenzen.</div>';
-}
-
-// Kundenliste der Woche: Farbpunkt, Stunden; Antippen öffnet den Kunden im Tab «Kunden»
-function custList(es) {
-  const bases = new Set(es.filter((e) => e.c).map((e) => baseOf(e.c)));
-  Object.keys(S.notes).forEach((k) => {
-    const i = k.indexOf("|"),
-      n = S.notes[k];
-    if (k.slice(0, i) === wk && n && ["a", "m", "p"].some((f) => Array.isArray(n[f]) && n[f].length)) bases.add(baseOf(k.slice(i + 1)));
-  });
-  const rr = S.running;
-  if (rr && rr.c && rr.d >= wk && rr.d <= addDays(wk, 6)) bases.add(baseOf(rr.c));
-  const gl = [...bases].sort((x, y) => isInt(y) - isInt(x) || x.localeCompare(y)),
-    lg = es.filter((e) => e.t === "L"),
-    op = openPendBy();
-  if (!gl.length && !lg.length) return "";
-  return `<div class="card"><h2>Kunden dieser Woche</h2>${gl
-    .map((g) => {
-      const ge = es.filter((e) => e.c && baseOf(e.c) === g);
-      return `<button class="li rowlink" data-act="tocust" data-c="${esc(g)}"><span>${dotsOf(g, es)}${esc(g)}${isInt(g) ? ' <small class="mut">intern</small>' : ""}${op[g] ? ` <small class="mut">· ${op[g]} offen</small>` : ""}</span><span class="mut" style="flex:0 0 auto">${kmSum(ge) ? km(kmSum(ge)) : ""}</span><b style="flex:0 0 auto">${fmt(sum(ge))}</b><span class="mut" style="flex:0 0 auto">›</span></button>`;
-    })
-    .join("")}${lg.length ? `<div class="li"><span>Lager intern</span><b>${fmt(sum(lg))}</b></div>` : ""}<div class="mut" style="font-size:.8rem;margin-top:8px">Kunde antippen: Stichworte, Adresse und Wochenrapport.</div></div>`;
-}
-
-// Karte «Rapporte» am Ende der Woche: Kundenrapporte (fürs Büro) zuerst, die Wochenübersicht ist für dich
+// Karte «Rapporte» im Tab «Kunden»: die Kundenrapporte (fürs Büro) und der Rapport als Text, für alle Kunden der Woche
 function rapCard() {
-  return `<div class="card" id="rap"><h2>Rapporte</h2><div class="pdfbtns"><button class="pri" data-act="pdfa">${pdfDays.length ? "Nachlieferung Kundenrapporte" : "Kundenrapporte als PDF"}</button><div class="add"><button class="sec" data-act="pdfw">Wochenübersicht als PDF</button><button class="sec" data-act="exp" data-c="*">Rapport als Text</button></div></div><div class="mut" style="font-size:.8rem;margin-top:6px">Die Kundenrapporte (mit Logo und Unterschrift) gehen ans Büro. Die Wochenübersicht ist für dich. Einen einzelnen Kunden gibt es im Tab «Kunden».</div>${dayPick()}${S.running ? '<div class="mut" style="font-size:.8rem;margin-top:6px">Die laufende Tätigkeit zählt erst nach dem Stoppen zum Wochentotal.</div>' : ""}${S.worker ? "" : '<div class="mut" style="margin-top:6px">Name des Arbeiters fehlt (unter «Mehr» eintragen).</div>'}</div>`;
+  return `<div class="card" id="rap"><h2>Rapporte aller Kunden</h2><div class="pdfbtns"><button class="pri" data-act="pdfa">${pdfDays.length ? "Nachlieferung Kundenrapporte" : "Kundenrapporte als PDF"}</button><div class="add"><button class="sec" data-act="exp" data-c="*">Rapport als Text</button></div></div><div class="mut" style="font-size:.8rem;margin-top:6px">Die Kundenrapporte (mit Logo und Unterschrift) gehen ans Büro. Einen einzelnen Kunden öffnest du in der Liste oben. Die Wochenübersicht für dich steht im Tab «Woche».</div>${dayPick()}${S.running ? '<div class="mut" style="font-size:.8rem;margin-top:6px">Die laufende Tätigkeit zählt erst nach dem Stoppen zum Wochentotal.</div>' : ""}${S.worker ? "" : '<div class="mut" style="margin-top:6px">Name des Arbeiters fehlt (unter ⚙ eintragen).</div>'}</div>`;
+}
+
+// Karte «Wochenübersicht» im Tab «Woche»: das PDF für dich, alle Tage und Kunden der Woche
+function weekCard() {
+  return `<div class="card" id="wrap"><h2>Wochenübersicht</h2><button class="sec" style="width:100%" data-act="pdfw">Wochenübersicht als PDF</button><div class="mut" style="font-size:.8rem;margin-top:6px">Für dich, nicht fürs Büro. Die Rapporte der Kunden stehen im Tab «Kunden».</div>${S.running ? '<div class="mut" style="font-size:.8rem;margin-top:6px">Die laufende Tätigkeit zählt erst nach dem Stoppen zum Wochentotal.</div>' : ""}</div>`;
 }
 
 // Text-Export zum Kopieren (aus «Rapport als Text»)
@@ -3375,17 +3361,13 @@ const expCard = () =>
 
 function viewWeek() {
   kcBuild(wk);
-  const { es, ef } = weekData();
+  const { es } = weekData();
   let h = weekNav();
   h += `<div class="card"><h2>Woche gesamt</h2>${totals(es, 1)}</div>`;
-  h += statusCard(es);
   h += dayCard(es);
   if (!es.length) h += '<div class="card mut">Keine Einträge in dieser Woche.</div>';
-  h += custList(ef);
-  h += pendCard() + doneCard();
   h += nachForm();
-  h += rapCard();
-  return h + expCard();
+  return h + weekCard();
 }
 
 // lastOut: letzte Hinfahrt zu einem Kunden, durMin: Dauer eines Eintrags in Minuten
@@ -3451,7 +3433,6 @@ function openPendBy() {
   });
   return o;
 }
-const openPendCount = () => Object.values(openPendBy()).reduce((a, n) => a + n, 0);
 
 const weekNav = () => {
   const end = addDays(wk, 6);
@@ -3465,7 +3446,7 @@ function viewKunden() {
   const { ef: es } = weekData(),
     op = openPendBy(),
     bases = [...new Set(S.customers.map(baseOf))].sort((a, b) => isInt(a) - isInt(b) || a.localeCompare(b));
-  let h = weekNav();
+  let h = weekNav() + pendCard() + doneCard();
   h += `<div class="card"><h2>Kunden</h2>${bases.length > 6 ? `<input id="kcsearch" type="search" autocomplete="off" enterkeyhint="search" placeholder="Kunde suchen …" value="${esc(kcq)}" style="margin-bottom:6px">` : ""}`;
   h += bases
     .map((g) => {
@@ -3474,9 +3455,9 @@ function viewKunden() {
       return `<details class="cd" data-c="${esc(g)}" data-n="${esc(g.toLowerCase())}" ${cOpen === g ? "open" : ""}${hide ? " hidden" : ""}><summary class="li"><span>${dotsOf(g, es)}${esc(g)}${isInt(g) ? ' <small class="mut">intern</small>' : ""}${op[g] ? ` <small class="mut">· ${op[g]} offen</small>` : ""}</span><span class="mut" style="flex:0 0 auto">${kmSum(ge) ? km(kmSum(ge)) : ""}</span><b style="flex:0 0 auto">${ge.length ? fmt(sum(ge)) : ""}</b></summary>${cOpen === g ? '<div class="cb">' + custBody(g, ge) + "</div>" : ""}</details>`;
     })
     .join("");
-  if (!bases.length) h += '<p class="mut">Noch kein Kunde.</p>';
-  h += `<details style="margin-top:8px"><summary><b>Neuer Kunde</b></summary>${newCust("k")}</details></div>`;
-  return h + expCard() + kvBlock();
+  if (!bases.length) h += '<p class="mut">Noch kein Kunde. Neue Kunden legst du im Tab «Jetzt» an.</p>';
+  h += "</div>";
+  return h + rapCard() + expCard() + kvBlock();
 }
 
 // Auswahl einzelner Tage für die Kundenrapporte (Nachlieferung). Nur eine Option: ohne Auswahl enthalten die Rapporte die ganze Woche
@@ -3507,30 +3488,6 @@ function dayPick() {
       : "") +
     `</div>`
   );
-}
-
-// Karte «Kunden dieser Woche»
-function custCard(es) {
-  const bases = new Set(es.filter((e) => e.c).map((e) => baseOf(e.c)));
-  Object.keys(S.notes).forEach((k) => {
-    const i = k.indexOf("|"),
-      n = S.notes[k];
-    if (k.slice(0, i) === wk && n && ["a", "m", "p"].some((f) => Array.isArray(n[f]) && n[f].length))
-      bases.add(baseOf(k.slice(i + 1)));
-  });
-  const rr = S.running;
-  if (rr && rr.c && rr.d >= wk && rr.d <= addDays(wk, 6)) bases.add(baseOf(rr.c));
-  const gl = [...bases].sort((x, y) => isInt(y) - isInt(x) || x.localeCompare(y)),
-    lg = es.filter((e) => e.t === "L");
-  if (!gl.length && !lg.length) return "";
-  return `<div class="card"><h2>Kunden dieser Woche</h2>${gl
-    .map((g) => {
-      const ge = es.filter((e) => e.c && baseOf(e.c) === g);
-      return `<details class="cd" data-c="${esc(g)}" ${cOpen === g ? "open" : ""}><summary class="li"><span>${esc(g)}${isInt(g) ? ' <small class="mut">intern</small>' : ""}</span><span class="mut" style="flex:0 0 auto">${kmSum(ge) ? km(kmSum(ge)) : ""}</span><b style="flex:0 0 auto">${fmt(sum(ge))}</b></summary>${cOpen === g ? '<div class="cb">' + custBody(g, ge) + "</div>" : ""}</details>`;
-    })
-    .join(
-      "",
-    )}${lg.length ? `<div class="li"><span>Lager intern</span><b>${fmt(sum(lg))}</b></div>` : ""}<div class="mut" style="font-size:.8rem;margin-top:8px">Kunde antippen: Stichworte, Adresse und Wochenrapport als PDF.</div></div>`;
 }
 
 
@@ -3661,7 +3618,7 @@ function kvBlock() {
   );
 }
 
-// Baut den Tab «Mehr»: Sicherung zuerst, dann Einstellungen
+// Baut den Tab ⚙ (Einstellungen): Sicherung zuerst, dann Einstellungen
 function viewSettings() {
   return (
     `<div class="card" id="bkc"><h2>Datensicherung</h2>${(() => { const st = bkState(); return `<div style="margin-bottom:6px;${st.warn ? "font-weight:700;color:var(--bad)" : "color:var(--mut)"}">${esc(bkText())}</div>`; })()}<p class="mut">Sichert alle Kunden, Zeiten, Stichworte und Einstellungen. Die Datei oder den Text ausserhalb des Handys aufbewahren.</p><div class="add" style="flex-wrap:wrap;margin-top:0"><button class="sec" data-act="bfile">Sicherung als Datei</button><button class="sec" data-act="backup">Sicherung als Text</button></div><label style="margin-top:14px">Wiederherstellen</label><div class="add" style="margin-top:4px"><label class="fbtn">Sicherung aus Datei<input type="file" data-f="bload" accept=".json,.txt,application/json,text/plain" class="vh" aria-label="Sicherung laden"></label></div><div class="mut" style="font-size:.8rem;margin-top:6px">Oder den Sicherungstext hier einfügen:</div><textarea id="backuptext" style="margin-top:6px" placeholder="Sicherungstext"></textarea><button class="sec" style="margin-top:6px" data-act="restore">Sicherung einlesen</button></div>` +
@@ -3968,39 +3925,47 @@ function render() {
     DI = {};
   }
 }
-function render0() {
-  const us = used(),
-    names = [
+// Zahnrad für den vierten Tab (Linien, übernimmt die Farbe der Schrift)
+const GEAR =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+
+// Die vier Tabs. Läuft eine Tätigkeit und man ist in einem anderen Tab, zeigt «Jetzt» einen roten Punkt
+const tabBar = () =>
+  `<div class="tabs"><div class="seg">${[
     ["e", "Jetzt"],
     ["w", "Woche"],
     ["k", "Kunden"],
-    ["s", "Mehr"],
-  ];
-  const nb = nowBar();
+    ["s", ""],
+  ]
+    .map(([v, n]) =>
+      v === "s"
+        ? `<button class="gear ${tab === "s" ? "on" : ""}" data-act="tab" data-v="s" aria-label="Einstellungen" title="Einstellungen">${GEAR}</button>`
+        : `<button class="${tab === v ? "on" : ""}" data-act="tab" data-v="${v}"${v === "e" && S.running && tab !== "e" ? ' aria-label="Jetzt, eine Tätigkeit läuft"' : ""}>${n}${v === "e" && S.running && tab !== "e" ? '<i class="rdot" aria-hidden="true"></i>' : ""}</button>`,
+    )
+    .join("")}</div></div>`;
+
+function render0() {
+  const us = used();
   $("#app").innerHTML =
-    `<div class="tabs"><div class="seg">${names.map(([v, n]) => `<button class="${tab === v || (v === "e" && tab === "h") ? "on" : ""}" data-act="tab" data-v="${v}">${n}</button>`).join("")}</div></div>` +
+    tabBar() +
     updCard() +
     (saveFail
-      ? `<div class="card" style="border-color:var(--bad);color:var(--bad)"><b>Nicht gespeichert.</b> Die letzten Änderungen sind nur in diesem Fenster vorhanden. Die Seite nicht schliessen, im Tab «Mehr» eine Sicherung erstellen und danach alte Daten löschen.</div>`
+      ? `<div class="card" style="border-color:var(--bad);color:var(--bad)"><b>Nicht gespeichert.</b> Die letzten Änderungen sind nur in diesem Fenster vorhanden. Die Seite nicht schliessen, unter ⚙ (Einstellungen) eine Sicherung erstellen und danach alte Daten löschen.</div>`
       : "") +
     (us > LIMIT * 0.8
-      ? `<div class="card" style="border-color:var(--bad);color:var(--bad)"><b>Speicher zu ${Math.round((us / LIMIT) * 100)} % voll.</b> Unter «Mehr» eine Sicherung erstellen und alte Daten löschen.</div>`
+      ? `<div class="card" style="border-color:var(--bad);color:var(--bad)"><b>Speicher zu ${Math.round((us / LIMIT) * 100)} % voll.</b> Unter ⚙ (Einstellungen) eine Sicherung erstellen und alte Daten löschen.</div>`
       : "") +
     bkBanner() +
-    (nb || runCard()) +
     (tab === "e"
-      ? welcomeCard() + viewEntry()
-      : tab === "h"
-        ? '<button class="sec" style="margin-bottom:10px" data-act="tab" data-v="e">‹ Jetzt</button>' + viewToday() + nachForm()
-        : tab === "w"
-          ? viewWeek()
-          : tab === "k"
-            ? viewKunden()
-            : viewSettings()) +
+      ? runCard() + welcomeCard() + viewEntry()
+      : tab === "w"
+        ? viewWeek()
+        : tab === "k"
+          ? viewKunden()
+          : viewSettings()) +
     (undo
       ? `<div id="undo" class="undo"><span>${esc(undo.label)}</span><button data-act="undo">Rückgängig</button></div>`
       : "");
-  document.body.classList.toggle("hasnow", !!$(".nowbar"));
   // Höhe der Tab-Leiste messen (grosse Schrift am Gerät macht sie höher): Leiste und Rückgängig sitzen genau darüber
   const tb = $(".tabs");
   if (tb && tb.offsetHeight) document.documentElement.style.setProperty("--tabh", tb.offsetHeight + "px");
@@ -4018,6 +3983,18 @@ function render0() {
   if (goC) {
     goC = false;
     const x = $("details.cd[open]");
+    if (x && x.scrollIntoView) x.scrollIntoView();
+  }
+  if (ncFocus) {
+    const x = $("#nc"),
+      f = $("#" + ncFocus);
+    ncFocus = "";
+    if (x && x.scrollIntoView) x.scrollIntoView({ block: "center" });
+    if (f) f.focus();
+  }
+  if (goM) {
+    goM = false;
+    const x = $("#mform");
     if (x && x.scrollIntoView) x.scrollIntoView();
   }
   if (goBk) {
@@ -4073,7 +4050,6 @@ document.addEventListener(
       } else if (cOpen === t.dataset.c) cOpen = "";
     } else if (t.id === "op") opOpen = t.open;
     else if (t.id === "od") odOpen = t.open;
-    else if (t.id === "rq") rqOpen = t.open;
     else if (t.classList && t.classList.contains("ed")) {
       if (t.open) eo = t.dataset.id;
       else if (eo === t.dataset.id) eo = "";
@@ -4084,8 +4060,8 @@ document.addEventListener(
 
 // Antippen: jeder Knopf trägt im HTML data-act="…". Hier steht, was die Aktion tut.
 // Suchen nach: a === "name". Die wichtigsten Aktionen:
-//   tab Tab wechseln · tocust Kunde im Tab «Kunden» öffnen · selc Kunde wählen · startA/startF/startZ/pause Tätigkeit starten · stop Stopp
-//   arrived Angekommen · nextseg Nächster Abschnitt · finish Abschluss · tobk zur Sicherung (Tab «Mehr») · diag Diagnose kopieren · backsame/backadd Rückfahrt
+//   tab Tab wechseln · totoday heutigen Tag in «Woche» öffnen · newfrom «Neuer Kunde» mit Suchtext · sunc/munc archivierten Kunden reaktivieren · selc Kunde wählen · startA/startF/startZ/pause Tätigkeit starten · stop Stopp
+//   arrived Angekommen · nextseg Nächster Abschnitt · finish Abschluss · tobk zur Sicherung (Tab ⚙) · diag Diagnose kopieren · backsame/backadd Rückfahrt
 //   madd Eintrag nachtragen · msel Kunde im Nachtrag · tt Arbeit↔Fahrt · del Eintrag löschen · undo Rückgängig
 //   nadd/nedit/nsave/ncancel/ndel Stichworte · addcust/rnedit/rnsave/delc/unc/rmc Kunden
 //   pdfk/pdfw/pdfa PDF (ein Kunde / Wochenübersicht / alle Kunden) · pdtoggle/pdfday/pdfdayx Tage für die Nachlieferung · exp/copy Rapport als Text · bfile/backup/restore Sicherung · clean alte Daten löschen
@@ -4100,8 +4076,17 @@ document.addEventListener("click", (ev) => {
     mPick(b.dataset.c);
     return;
   }
-  if (a === "tab" || a === "tobk") {
-    tab = a === "tobk" ? "s" : b.dataset.v;
+  if (a === "munc") {
+    // Archivierten Kunden im Nachtrag reaktivieren und wählen, ohne das Formular neu aufzubauen
+    const c = b.dataset.c;
+    S.archived = S.archived.filter((x) => x !== c);
+    if (!S.customers.includes(c)) S.customers.push(c);
+    save();
+    mPick(c);
+    return;
+  }
+  if (a === "tab" || a === "tobk" || a === "totoday") {
+    tab = a === "tobk" ? "s" : a === "totoday" ? "w" : b.dataset.v;
     goBk = a === "tobk";
     exp = "";
     en = null;
@@ -4109,21 +4094,30 @@ document.addEventListener("click", (ev) => {
     mlast = "";
     mf = null;
     mOpen = kvOpen = opOpen = odOpen = false;
+    ncOpen = false;
+    ncPre = null;
     dl = null;
     eo = dOpen = cOpen = kvq = kcq = fsOpen = "";
-  } else if (a === "tocust") {
-    tab = "k";
-    cOpen = b.dataset.c;
-    exp = "";
-    kcq = "";
-    goC = true;
+    if (a === "totoday") wk = monday(today());
+    // Im Tab «Woche» ist heute schon aufgeklappt
+    if (tab === "w" && today() >= wk && today() <= addDays(wk, 6)) dOpen = today();
   } else if (a === "selc") {
     S.sel = b.dataset.c;
+  } else if (a === "newfrom") {
+    ncStart(b.dataset.q);
+  } else if (a === "sunc") {
+    const c = b.dataset.c;
+    S.archived = S.archived.filter((x) => x !== c);
+    if (!S.customers.includes(c)) S.customers.push(c);
+    S.sel = c;
   } else if (a === "gonach") {
-    tab = "h";
+    tab = "w";
+    wk = monday(today());
+    dOpen = "";
     mOpen = true;
     mf = { c: S.sel, d: today(), s: "" };
     mlast = "";
+    goM = true;
   } else if (a === "nextseg" && S.running) {
     const q = S.running;
     if (stop() !== false) S.running = { c: q.c, t: q.t, detail: "", d: today(), s: nowHM(), km: "", a: 0 };
@@ -4177,6 +4171,8 @@ document.addEventListener("click", (ev) => {
     }
     if (ad) S.addr[c] = ad;
     S.sel = c;
+    ncOpen = false;
+    ncPre = null;
   } else if (a === "pause") {
     if (S.running && S.running.t === "P") endPause();
     else begin("P");
@@ -4414,6 +4410,7 @@ document.addEventListener("click", (ev) => {
     });
   } else if (a === "wk") {
     wk = addDays(wk, +b.dataset.n);
+    dOpen = today() >= wk && today() <= addDays(wk, 6) ? today() : "";
     exp = "";
     pdfDays = [];
     pdOpen = false;
@@ -4737,6 +4734,10 @@ document.addEventListener("keydown", (ev) => {
       S.sel = m[0];
       save();
       render();
+    } else if (ev.target.value.trim() && !arFind(ev.target.value).length) {
+      // Kein Treffer: «Neuer Kunde» mit dem Suchtext öffnen
+      ncStart(ev.target.value);
+      render();
     }
     return;
   }
@@ -4779,16 +4780,8 @@ document.addEventListener("input", (ev) => {
     return;
   }
   if (ev.target.id === "csearch") {
-    const m = custFind(ev.target.value),
-      r = $("#cres");
-    if (r)
-      r.innerHTML =
-        m.map(custChip).join("") ||
-        (ev.target.value.trim()
-          ? '<span class="mut">Kein Kunde gefunden.</span>'
-          : S.sel && !isInt(S.sel) && !recentCusts().includes(S.sel)
-            ? custChip(S.sel)
-            : "");
+    const r = $("#cres");
+    if (r) r.innerHTML = srchRes(ev.target.value);
     return;
   }
   if (ev.target.id === "rdet" && S.running) {
@@ -4860,13 +4853,13 @@ function updCard() {
     : "";
 }
 
-// Karte unter «Mehr»: Anleitung zum Installieren, solange die App noch im Browser läuft
+// Karte unter ⚙: Anleitung zum Installieren, solange die App noch im Browser läuft
 function installCard() {
   if (!isWeb() || isStandalone()) return "";
   const how = instEv
     ? '<button style="width:100%" data-act="install">App installieren</button>'
     : isIos()
-      ? "Im Safari unten auf das Teilen-Symbol (Quadrat mit Pfeil nach oben) tippen und «Zum Home-Bildschirm» wählen. Danach die App vom Home-Bildschirm öffnen. Die installierte App hat einen eigenen Speicher: Daten, die du vorher im Browser erfasst hast, bitte unter «Mehr» sichern und in der installierten App wieder einlesen."
+      ? "Im Safari unten auf das Teilen-Symbol (Quadrat mit Pfeil nach oben) tippen und «Zum Home-Bildschirm» wählen. Danach die App vom Home-Bildschirm öffnen. Die installierte App hat einen eigenen Speicher: Daten, die du vorher im Browser erfasst hast, bitte unter ⚙ (Einstellungen) sichern und in der installierten App wieder einlesen."
       : "Im Chrome oben rechts auf ⋮ tippen und «App installieren» oder «Zum Startbildschirm» wählen.";
   return `<div class="card"><h2>Als App auf dem Handy</h2><div class="mut" style="margin-bottom:8px">So startet Rapport wie eine normale App ohne Adressleiste, auch ohne Empfang, und der Speicher bleibt dauerhaft erhalten.</div><div>${how}</div></div>`;
 }
@@ -4874,7 +4867,7 @@ function installCard() {
 // Erster Start: kurze Anleitung, verschwindet sobald ein Name, ein Kunde oder ein Eintrag da ist
 function welcomeCard() {
   if (S.worker || S.customers.length || S.archived.length || S.entries.length) return "";
-  return '<div class="card"><h2>Willkommen bei Rapport</h2><ol style="margin:0;padding-left:20px;line-height:1.55"><li>Unter «Mehr» deinen Namen eintragen. Er erscheint auf dem Rapport.</li><li>Hier unten «Neuer Kunde» antippen und den Kunden anlegen.</li><li>Kunde wählen, dann <b>Arbeit</b>, <b>Fahrt</b> oder <b>Pause</b> antippen. Die Zeit läuft von selbst, mit «Stopp» endet sie.</li><li>Notizen kannst du mit dem Mikrofon der Tastatur diktieren.</li><li>Unter «Woche» entsteht der Wochenrapport als PDF.</li></ol><div class="mut" style="margin-top:8px">Alle Daten bleiben nur auf diesem Handy. Unter «Mehr» regelmässig eine Sicherung machen.</div></div>';
+  return '<div class="card"><h2>Willkommen bei Rapport</h2><ol style="margin:0;padding-left:20px;line-height:1.55"><li>Unten rechts auf das Zahnrad ⚙ tippen und deinen Namen eintragen. Er erscheint auf dem Rapport.</li><li>Hier unten «Neuer Kunde» antippen und den Kunden anlegen.</li><li>Kunde wählen, dann <b>Arbeit</b>, <b>Fahrt</b> oder <b>Pause</b> antippen. Die Zeit läuft von selbst, mit «Stopp» endet sie.</li><li>Notizen kannst du mit dem Mikrofon der Tastatur diktieren.</li><li>Unter «Woche» siehst du die Tage, unter «Kunden» entstehen die Rapporte als PDF.</li></ol><div class="mut" style="margin-top:8px">Alle Daten bleiben nur auf diesem Handy. Unter ⚙ regelmässig eine Sicherung machen.</div></div>';
 }
 
 window.addEventListener("beforeinstallprompt", (ev) => {
