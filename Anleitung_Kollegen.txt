@@ -17,33 +17,63 @@ Android:
 
 Danach funktioniert die App auch ohne Empfang.
 
-DIE VIER TABS (unten am Bildschirm)
-  Jetzt     Zeit erfassen: Kunde wählen, Arbeit, Fahrt oder Pause starten und stoppen.
-  Woche     Übersicht der Woche, Prüfung und die PDFs.
-  Kunden    Alle Kunden: Stichworte, Adresse, Rückfahrt und der Rapport eines einzelnen Kunden.
-  Mehr      Sicherung, Einstellungen, Diagnose.
+DIE VIER TABS (unten am Bildschirm). Jede Aufgabe gibt es nur an einem Ort.
+  Jetzt     Erfassen: Kunde wählen, suchen oder neu anlegen. Arbeit, Fahrt oder Pause starten und stoppen. Notizen.
+            Die laufende Tätigkeit (gelbe Karte) steht nur hier. Läuft etwas und du bist in einem anderen Tab,
+            hat «Jetzt» einen roten Punkt.
+  Woche     Die Zeiten: Tage mit allen Einträgen (heute ist schon aufgeklappt), Eintrag ändern oder löschen,
+            Eintrag nachtragen, Fahrt auf Kunden verteilen und die Wochenübersicht als PDF (für dich).
+  Kunden    Alles pro Kunde: offene und erledigte Pendenzen, Stichworte, Adresse, Rückfahrt, der Rapport eines
+            Kunden, die Rapporte aller Kunden fürs Büro (auch Nachlieferung) und «Kunden verwalten».
+  ⚙         (Zahnrad) Sicherung, Wiederherstellen, dein Name, Logo, Diagnose.
 
 ERSTE SCHRITTE
-  1. «Mehr»: deinen Namen eintragen (er steht auf dem Rapport).
+  1. ⚙: deinen Namen eintragen (er steht auf dem Rapport).
   2. «Jetzt»: «Neuer Kunde» antippen und den Kunden anlegen. Der Ort ist freiwillig («Müller, Bern»).
+     Neue Kunden legst du nur hier an.
   3. Kunde antippen (die vier zuletzt gebrauchten stehen als Kacheln unter «Zuletzt», alle anderen findest du mit der Suche).
      Der gewählte Kunde ist kräftig gefüllt, mit Ring und Haken. Dann «Arbeit», «Fahrt» oder «Pause». Mit «Stopp» endet die Zeit.
-     Läuft etwas und du bist auf einem anderen Tab, steht unten über der Tab-Leiste eine schmale Leiste mit «Stopp».
-     Antippen der Leiste bringt dich zurück zu «Jetzt».
   4. Notizen kannst du mit dem Mikrofon der Tastatur diktieren, auch während der Fahrt.
   5. Wenn du beim Kunden fertig bist: «Beim Kunden fertig». Die Rückfahrt wird eingetragen («Wie Hinfahrt» mit einem Tipp),
-     die laufende Arbeit endet, und der Wochenrapport dieses Kunden ist bereit zum Unterschreiben.
+     die laufende Arbeit endet, und du landest im Tab «Kunden» beim Rapport dieses Kunden, bereit zum Unterschreiben.
   Die Zeiten werden auf Viertelstunden gerundet, es geht keine Zeit verloren.
 
+KUNDE SUCHEN
+  Im Suchfeld unter «Jetzt» findest du aktive und archivierte Kunden. Ein archivierter Kunde hat den Hinweis
+  «archiviert»: antippen reaktiviert ihn und wählt ihn gleich. Gibt es den Kunden noch nicht, steht unter den Treffern
+  «+ ‹Suchtext› als neuen Kunden anlegen». Das öffnet «Neuer Kunde» mit dem Eingetippten (nach einem Komma kommt der Ort).
+  Mit der Eingabetaste geht es auch.
+
+STARTZEIT ÄNDERN (wenn du vergessen hast zu starten)
+  In der gelben Karte steht «seit 10:30», unterstrichen und mit ✎. Antippen, die richtige Zeit wählen, fertig.
+  Es ändert sich nur die Startzeit (nicht später als jetzt). Endet direkt davor eine Fahrt zum gleichen Kunden,
+  wird sie automatisch mitgekürzt. «Rückgängig» unten macht beides wieder rückgängig.
+
 WOCHE
-  Oben «Woche gesamt», dann eine Prüfkarte: «Zu prüfen» zeigt Lücken, Überschneidungen und offene Pendenzen,
-  oder «Bereit zum Abschluss». Unter «Tage» sind Lücken und Überschneidungen rot markiert.
-  Ganz unten steht «Rapporte»: «Kundenrapporte als PDF» (die gehen ans Büro, mit Logo und Unterschrift)
-  und «Wochenübersicht als PDF» (für dich). Einen einzelnen Kunden gibt es im Tab «Kunden».
-  Nachlieferung (z. B. am Samstag nochmal gearbeitet, Rapport war schon abgegeben): «Woche» > ganz unten bei
-  «Rapporte» > «Nur bestimmte Tage (Nachlieferung)» öffnen, die neuen Tage antippen, dann «Nachlieferung Kundenrapporte».
-  Das PDF enthält die gewählten Tage und alles danach, Stichworte ab dem ersten gewählten Tag kommen mit.
-  Ohne Auswahl sind die Rapporte immer die ganze Woche.
+  Oben «Woche gesamt», darunter «Tage» mit dem Balken jedes Tages. Lücken und Überschneidungen sind rot markiert,
+  eine Zeile über den Tagen sagt, wie viele es sind. Einen Tag antippen: seine Einträge der Reihe nach, zum Ändern.
+  Heute ist beim Öffnen schon aufgeklappt. Darunter «Eintrag nachtragen» und «Wochenübersicht als PDF» (für dich).
+  Der Streifen «Heute …» unter «Jetzt» führt direkt zum heutigen Tag, «Zeit nachtragen für …» zum Nachtrag-Formular.
+
+KUNDEN
+  Oben die Pendenzen aller Kunden: «Offene Pendenzen» (roter Rand, solange etwas offen ist) und «Erledigte Pendenzen».
+  Beide aufklappen: Text antippen zum Ändern (auch den Arbeitstag), Kästchen = erledigt oder wieder öffnen,
+  × = löschen (mit «Rückgängig»). Darunter die Kundenliste der gewählten Woche: Kunde antippen für Stichworte,
+  Adresse, Rückfahrt und «Wochenrapport als PDF» dieses Kunden.
+  Weiter unten «Rapporte aller Kunden»: «Kundenrapporte als PDF» (die gehen ans Büro, mit Logo und Unterschrift)
+  und «Rapport als Text».
+  Nachlieferung (z. B. am Samstag nochmal gearbeitet, Rapport war schon abgegeben): im Tab «Kunden» bei
+  «Rapporte aller Kunden» auf «Nur bestimmte Tage (Nachlieferung)» tippen, die neuen Tage antippen, dann
+  «Nachlieferung Kundenrapporte». Das PDF enthält die gewählten Tage und alles danach, Stichworte ab dem ersten
+  gewählten Tag kommen mit. Ohne Auswahl sind die Rapporte immer die ganze Woche.
+
+FAHRT AUF DIE KUNDEN VERTEILEN
+  Am Ende des Tages kannst du alle Fahrten (Zeit und Kilometer) gleichmässig auf die Kunden dieses Tages verteilen.
+  Den Knopf «Fahrt auf Kunden verteilen» findest du im Tab «Woche», wenn du unter «Tage» den Tag antippst. Du siehst erst eine Vorschau, dann «Aufteilen».
+  Interne Kunden zählen nicht mit. Es braucht mindestens zwei Kunden mit Arbeit an diesem Tag.
+  Im Kundenrapport steht die Fahrt dann als «Fahrt (anteilig)» ohne Uhrzeit. Liste, Zeitleiste und Wochenübersicht
+  zeigen weiter die echten Fahrten. Mit «Aufteilung aufheben» ist alles wieder wie vorher.
+  Die Anteile rechnen sich neu, wenn du danach noch Einträge änderst oder dazu trägst.
 
 FARBEN
   Jeder Kunde hat in einer Woche seine Farbe: als Punkt in den Listen und als Farbe im Balken. Die Buchstaben im Balken
@@ -54,14 +84,17 @@ STICHWORTE UND PENDENZEN
   Stichworte (Ausgeführt, Material, Pendenz) merken sich den Arbeitstag. Wer sie auf der Rückfahrt diktiert,
   bekommt automatisch den Tag der letzten Arbeit bei diesem Kunden. Auf dem Rapport stehen sie nach Tag geordnet,
   Überschriften gibt es nur bei mehreren Tagen. Ein Stichwort antippen: Text und Arbeitstag ändern.
-  Auf dem Rapport stehen nur offene Pendenzen, mit einem leeren Kästchen. Erledigte Pendenzen stehen nur in der App:
-  «Woche» > «Erledigte Pendenzen». Dort kannst du sie einzeln mit × oder alle zusammen löschen («Alle erledigten löschen»).
+  Unter «Jetzt» siehst du beim gewählten Kunden auch seine offenen Pendenzen aus früheren Wochen.
+  Auf dem Rapport stehen nur offene Pendenzen, mit einem leeren Kästchen. Eine offene Pendenz bleibt auf dem Rapport
+  der folgenden Wochen («seit KW 49»), bis du sie erledigst. Erledigte Pendenzen stehen nur in der App:
+  «Kunden» > «Erledigte Pendenzen» (die Karte ist immer da). Dort kannst du sie einzeln mit × oder alle zusammen
+  löschen («Alle erledigten löschen»).
   Kunden löschen: nur archivierte Kunden («Kunden» > «Kunden verwalten»), mit Sicherung und Namen eintippen.
 
 WICHTIG
   - Deine Daten sind nur auf deinem Handy. Mache jede Woche eine Sicherung
-    («Mehr» > «Sicherung als Datei» oder «als Text») und schicke sie dir per Mail.
-    Die App zeigt unter «Mehr», wann du zuletzt gesichert hast, und meldet sich ab 7 Tagen ohne Sicherung.
-  - Bei einem Problem: «Mehr» ganz unten > «Diagnose kopieren» und den Text mitschicken (ohne Namen und Zeiten).
-  - Handy wechseln: Sicherung einlesen («Mehr» > «Wiederherstellen»).
+    (⚙ > «Sicherung als Datei» oder «als Text») und schicke sie dir per Mail.
+    Die App zeigt unter ⚙, wann du zuletzt gesichert hast, und meldet sich ab 7 Tagen ohne Sicherung.
+  - Bei einem Problem: ⚙ ganz unten > «Diagnose kopieren» und den Text mitschicken (ohne Namen und Zeiten).
+  - Handy wechseln: Sicherung einlesen (⚙ > «Wiederherstellen»).
   - Erscheint oben «Neue Version verfügbar»: auf «Jetzt aktualisieren» tippen. Deine Daten bleiben erhalten.
