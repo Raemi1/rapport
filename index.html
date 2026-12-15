@@ -1465,10 +1465,52 @@ details > summary {
     max-width: none;
   }
 }
+/* v62: Startzeit der laufenden Tätigkeit antippen, Fahrt verteilen */
+body .run input.rst {
+  width: auto;
+  display: inline-block;
+  min-width: 5.4em;
+  margin: 0 2px 0 4px;
+  padding: 4px 4px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-bottom: 2px dashed currentColor;
+  border-radius: 0;
+  font: inherit;
+  font-weight: 700;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.rsti {
+  opacity: 0.7;
+  font-size: 0.9em;
+  margin-right: 2px;
+}
+.fs {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+}
+.fs .li:first-of-type {
+  margin-top: 6px;
+}
+.fs .two {
+  margin-top: 10px;
+}
+.pn {
+  font-size: 0.8em;
+  color: var(--mut);
+}
+body .undo button {
+  white-space: nowrap;
+  flex: none;
+}
 </style>
 </head>
 <body>
-<h1>Rapport <small class="mut" style="font-weight:400">v61</small></h1>
+<h1>Rapport <small class="mut" style="font-weight:400">v62</small></h1>
 <div id="app"></div><div id="print"></div>
 <script>
 /* ==========================================================================
@@ -1618,6 +1660,7 @@ function norm(o, keepRun) {
     worker: str(o.worker),
     addr: Object.create(null),
     intern: arr(o.intern),
+    fs: {},
     logo: /^data:image\//.test(str(o.logo)) ? o.logo : "",
     logoSz: ["s", "m", "l"].includes(o.logoSz) ? o.logoSz : "m",
   };
@@ -1683,6 +1726,11 @@ function norm(o, keepRun) {
   if (o.addr && typeof o.addr === "object")
     Object.keys(o.addr).forEach((k) => {
       if (k !== "__proto__" && typeof o.addr[k] === "string" && o.addr[k]) n.addr[k] = o.addr[k];
+    });
+  // Tage, an denen die Fahrt auf die Kunden verteilt ist (seit v62)
+  if (o.fs && typeof o.fs === "object")
+    Object.keys(o.fs).forEach((k) => {
+      if (okDate(k) && o.fs[k]) n.fs[k] = 1;
     });
   if (keepRun) {
     const r = o.running,
@@ -1920,7 +1968,7 @@ const FN =
 
 // Zählt die Zeit dieses Eintrags im Rapport bei der Arbeit? (Fahrt ohne Dauer oder kurze Fahrt neben Arbeit)
 const absorbed = (e) => {
-  if (e.t !== "F") return false;
+  if (e.t !== "F" || e.fs) return false;
   if (e.s === e.e) return true;
   const v = dayCalc(e.d)[e.id];
   return !!v && v[0] === v[1];
@@ -1928,12 +1976,13 @@ const absorbed = (e) => {
 
 // Von–Bis auf dem Rapport. Eine Fahrt ohne Dauer (nur Kilometer) hat keine Zeit. In der App bleiben die echten Zeiten stehen.
 const rt = (e) => {
-  if (e.s === e.e) return "–";
+  if (e.fs || e.s === e.e) return "–";
   const v = dayCalc(e.d)[e.id];
   return v ? (v[0] === v[1] ? "–" : hm(v[0]) + "–" + hm(v[1])) : e.s + "–" + e.e;
 };
 
 const hrs = (e) => {
+  if (e.fs) return e.fsh; // anteilige Fahrt (Verteilung, seit v62)
   const v = e.id !== "run" || incRun ? dayCalc(e.d)[e.id] : null;
   if (v) return (v[1] - v[0]) / 60;
   let n = tm(e.e) - tm(e.s);
@@ -1978,9 +2027,11 @@ const isInt = (c) => !!c && S.intern.includes(baseOf(c)),
 // Bezeichnung eines Eintrags: Arbeit, Fahrt, Rückfahrt, Pause oder der Name der Zusatzarbeit
 function typeName(e) {
   return e.t === "F"
-    ? e.rk
-      ? "Rückfahrt"
-      : "Fahrt"
+    ? e.fs
+      ? "Fahrt (anteilig)"
+      : e.rk
+        ? "Rückfahrt"
+        : "Fahrt"
     : e.t === "P"
       ? "Pause"
       : e.t === "L"
@@ -1988,6 +2039,60 @@ function typeName(e) {
         : e.t === "Z"
           ? e.detail || "Zusatzarbeit"
           : "Arbeit";
+}
+
+// Fahrt auf Kunden verteilen (seit v62). Gilt je Tag (S.fs[Tag]). Alle Fahrten des Tages zu zahlenden Kunden (intern nicht) werden
+// gleichmässig auf die Kunden mit Arbeit oder Zusatzarbeit an diesem Tag verteilt: Zeit in Viertelstunden, Kilometer in ganzen km
+// (nur wenn die Summe Dezimalstellen hat, in der kleinsten nötigen Einheit). Die Summen bleiben gleich, ein Rest geht an die zuerst besuchten.
+// Berechnet wird immer neu aus den aktuellen Einträgen. Die echten Einträge bleiben unverändert, nur die Kundenansichten
+// (Kundenrapport, Text, Kundenliste) benutzen die wirksamen Einträge eff().
+function fsPlan(d) {
+  const es = S.entries.filter((e) => e.d === d).sort(srt),
+    pool = es.filter((e) => e.t === "F" && e.c && !isInt(e.c)),
+    rec = [],
+    seen = new Set();
+  es.forEach((e) => {
+    if ((e.t === "A" || e.t === "Z") && e.c && !isInt(e.c) && !seen.has(baseOf(e.c))) {
+      seen.add(baseOf(e.c));
+      rec.push(e.c);
+    }
+  });
+  if (!pool.length || rec.length < 2) return null;
+  const H = pool.reduce((a, e) => a + hrs(e), 0),
+    K = pool.reduce((a, e) => a + (+e.km || 0), 0);
+  if (!(H > 0) && !(K > 0)) return null;
+  const q = Math.round(H * 4),
+    N = rec.length;
+  let u = 1;
+  while (u > 0.0011 && Math.abs(K / u - Math.round(K / u)) > 1e-6) u /= 10;
+  const kt = Math.round(K / u),
+    vs = rec
+      .map((c, i) => ({
+        id: "fs" + d + "-" + i,
+        fs: 1,
+        d,
+        c,
+        t: "F",
+        detail: "",
+        s: "23:59",
+        e: "23:59",
+        km: Math.round((Math.floor(kt / N) + (i < kt % N ? 1 : 0)) * u * 1000) / 1000,
+        a: 0,
+        fsh: (Math.floor(q / N) + (i < q % N ? 1 : 0)) / 4,
+      }))
+      .filter((v) => v.fsh > 0 || v.km > 0);
+  return { pool, vs, H, K };
+}
+
+// Wirksame Einträge für die Kundenansichten: an Tagen mit Verteilung ersetzen die anteiligen Fahrten die echten Fahrten zu Kunden
+function eff(es) {
+  let out = es;
+  [...new Set(es.map((e) => e.d))].forEach((d) => {
+    if (!S.fs[d]) return;
+    const p = fsPlan(d);
+    if (p) out = out.filter((e) => p.pool.indexOf(e) < 0).concat(p.vs);
+  });
+  return out === es ? es : out.sort(srt);
 }
 
 // Summe der Stunden einer Liste von Einträgen (mit Art t nur diese Art, ohne t alles ausser Pausen)
@@ -2065,6 +2170,7 @@ let undo = null,
   odOpen = false,
   rqOpen = false,
   dOpen = "",
+  fsOpen = "",
   cOpen = "";
 
 // Blendet in «Kunden verwalten» Zeilen aus, die nicht zum Suchtext passen
@@ -2382,10 +2488,10 @@ function noteGroups(c, items, multi) {
   return out;
 }
 
-// Pendenzen eines Kunden für den Rapport einer Woche: nur die offenen, die in dieser Woche notiert wurden.
+// Pendenzen eines Kunden für den Rapport einer Woche: nur die offenen, aus dieser Woche und aus früheren Wochen (from = Woche, seit v62).
 // Erledigte stehen nur in der App (unter «Erledigte Pendenzen», dort auch zum Löschen). Eine Pendenz, die erst
 // nach dieser Woche erledigt wurde, war am Ende dieser Woche noch offen und kommt darum noch auf den Rapport.
-// nach = Nachlieferung (nur gewählte Tage)
+// nach = Nachlieferung (nur gewählte Tage, ohne Pendenzen früherer Wochen)
 function pendFor(c, w, nach) {
   const e6 = addDays(w, 6),
     out = [];
@@ -2393,12 +2499,14 @@ function pendFor(c, w, nach) {
     .sort()
     .forEach((k) => {
       const i = k.indexOf("|"),
+        ww = k.slice(0, i),
         l = S.notes[k].p;
-      if (k.slice(0, i) !== w || k.slice(i + 1) !== c || !Array.isArray(l)) return;
+      // Offene Pendenzen früherer Wochen bleiben auf dem Rapport, bis sie erledigt sind (nicht bei der Nachlieferung einzelner Tage)
+      if (ww > w || k.slice(i + 1) !== c || !Array.isArray(l) || (ww < w && nach)) return;
       l.forEach((x) => {
         if (x.d && !(x.ed && x.ed > e6)) return;
         if (nach && !pdfNote(x, w)) return;
-        out.push({ ...x, done: false, from: "" });
+        out.push({ ...x, done: false, from: ww < w ? ww : "" });
       });
     });
   return out;
@@ -2416,7 +2524,7 @@ function txtList(title, c, items, multi, line) {
       .join("\n")
   );
 }
-const pLine = (x) => "- [ ] " + x.t;
+const pLine = (x) => "- [ ] " + x.t + (x.from ? " (seit KW " + kw(x.from) + ")" : "");
 
 // Kürzt diktierten Text in allen drei Stichwortlisten: «zwei Stück Rohr Durchmesser zwanzig mal drei Meter»
 // wird zu «2 Stk. Rohr Ø 20 × 3 m». Einheiten werden nur direkt nach einer Zahl gekürzt, «Durchmesser» nur vor einer Zahl,
@@ -2934,7 +3042,7 @@ function timeline(days, list) {
           ? `</summary><div class="tl-e">${[...x.tot]
               .sort(srt)
               .map((e) => todayEntry(e, 1))
-              .join("")}</div></details>`
+              .join("")}</div>${fsBlock(x.dt)}</details>`
           : "</div>"
       }${
         x.gaps.length || x.ov.length
@@ -2949,6 +3057,27 @@ function timeline(days, list) {
       ? `<div class="mut" style="font-size:.8rem;margin-top:6px">Tag antippen: Einträge der Reihe nach, zum Ändern.</div>`
       : ""
   }</div>`;
+}
+
+// Fahrt verteilen: Knopf, Vorschau oder (wenn aktiv) die Anteile mit «Aufteilung aufheben». d = Tag
+function fsBlock(d) {
+  const p = fsPlan(d),
+    on = !!S.fs[d];
+  if (!p && !on) return "";
+  const lst = p
+    ? p.vs
+        .map(
+          (v) =>
+            `<div class="li"><span><i class="kd" style="background:${kcOf(v.c)}"></i>${esc(baseOf(v.c))}</span><b>${v.fsh ? fmt(v.fsh) : ""}${v.fsh && v.km ? " · " : ""}${v.km ? km(v.km) : ""}</b></div>`,
+        )
+        .join("")
+    : "";
+  const run = S.running && S.running.d === d ? '<div class="mut" style="font-size:.8rem;margin-top:6px">Die laufende Tätigkeit ist erst nach dem Stopp dabei.</div>' : "";
+  if (on)
+    return `<div class="fs"><b>Fahrt auf Kunden verteilt</b>${lst || '<div class="mut">Im Moment nicht möglich: weniger als zwei Kunden mit Arbeit an diesem Tag.</div>'}<div class="mut" style="font-size:.8rem;margin-top:6px">Im Kundenrapport steht die Fahrt «anteilig» ohne Uhrzeit. Liste und Zeitleiste zeigen weiter die echten Fahrten. Die Anteile passen sich an, wenn sich die Einträge ändern.</div>${run}<button class="sec" style="width:100%;margin-top:8px" data-act="fsoff" data-d="${esc(d)}">Aufteilung aufheben</button></div>`;
+  if (fsOpen === d)
+    return `<div class="fs"><b>Fahrt gleichmässig verteilen</b><div class="mut" style="margin-top:4px">Alle Fahrten zu Kunden: ${fmt(p.H)}${p.K ? " · " + km(p.K) : ""}. Interne Kunden zählen nicht.</div>${lst}${run}<div class="two"><button class="pri" data-act="fsdo" data-d="${esc(d)}">Aufteilen</button><button class="sec" data-act="fscancel">Abbrechen</button></div></div>`;
+  return `<button class="sec" style="width:100%;margin-top:10px" data-act="fsopen" data-d="${esc(d)}">Fahrt auf Kunden verteilen</button>`;
 }
 
 // Karte «Tage» im Tab «Woche»
@@ -2974,6 +3103,29 @@ function nowBar() {
   return `<div class="nowbar"><button class="nb" data-act="tab" data-v="e"><b>${esc(typeName(r))}${r.c ? " · " + esc(r.c) : ""}</b><span>seit ${r.d !== today() ? fd(r.d) + " " : ""}${esc(r.s)}<span id="tmr"></span></span></button><button class="stop" data-act="stop">${r.t === "P" ? "Pause beenden" : "Stopp"}</button></div>`;
 }
 
+// Startzeit der laufenden Tätigkeit ändern (seit v62). Nur die Startzeit. Liegt direkt davor (Ende = alter Start) eine Fahrt zum
+// gleichen Kunden und beginnt die Tätigkeit früher, endet diese Fahrt jetzt zur neuen Startzeit. Alles andere bleibt, wie es ist.
+function setStart(v) {
+  const r = S.running;
+  v = String(v || "").slice(0, 5);
+  if (!r || !RT.test(v) || v === r.s) return;
+  if (r.d === today() && tm(v) > tm(nowHM())) {
+    alert("Die Startzeit kann nicht später als jetzt sein (" + nowHM() + ").");
+    return;
+  }
+  const old = r.s,
+    f =
+      tm(v) < tm(old) && r.c && (r.t === "A" || r.t === "Z")
+        ? S.entries.find((e) => e.d === r.d && e.t === "F" && e.c === r.c && e.e === old && tm(e.s) < tm(v))
+        : null;
+  r.s = v;
+  if (f) f.e = v;
+  setUndo("Startzeit " + v + (f ? " · Fahrt davor bis " + v : ""), () => {
+    if (S.running === r && r.s === v) r.s = old;
+    if (f && f.e === v) f.e = old;
+  });
+}
+
 // Die gelbe Karte der laufenden Tätigkeit, steht auf jedem Tab zuoberst
 function runCard() {
   const r = S.running;
@@ -2983,7 +3135,7 @@ function runCard() {
     tab === "e"
       ? `<div class="nx">${S.sel && S.sel !== r.c ? `<label style="color:inherit">Nächste Tätigkeit für ${esc(S.sel)}</label>` : ""}${bigButtons()}</div>`
       : "";
-  return `<div class="card run"><b>${esc(typeName(r))}${r.c ? " · " + esc(r.c) : ""}</b> seit ${r.d !== today() ? fd(r.d) + " " : ""}${esc(r.s)}<span id="tmr"></span>${sw}${isInt(r.c) && r.t !== "Z" ? `<label style="color:inherit">Was wird gemacht?</label><input id="rdet" value="${esc(r.detail || "")}" placeholder="Beschrieb für diesen Abschnitt" enterkeyhint="done"><button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:8px" data-act="nextseg">Nächster Abschnitt (neuer Beschrieb)</button>` : ""}${r.t === "F" ? `<label style="color:inherit">Kilometer (optional)</label><input id="rkm" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.km || "")}" placeholder="km"><label class="an" style="color:inherit;margin-top:8px"><input id="ran" type="checkbox" ${r.a ? "checked" : ""}> mit Anhänger</label><button class="stop" style="background:var(--ink);color:var(--inkx)" data-act="arrived">Angekommen: Arbeit starten</button>` : ""}${r.c && !isInt(r.c) ? (tab === "e" ? quickNote(r.c, monday(r.d), 1) : `<details id="rq" ${rqOpen ? "open" : ""} style="margin-top:6px"><summary>Notiz erfassen</summary>${quickNote(r.c, monday(r.d), 1)}</details>`) : ""}${r.c && !isInt(r.c) && (r.t === "A" || r.t === "Z") ? `<button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:10px" data-act="finish" data-c="${esc(baseOf(r.c))}">Beim Kunden fertig<small style="display:block;font-weight:400">Rückfahrt eintragen, Rapport zeigen</small></button>` : ""}<button class="stop" data-act="stop">${r.t === "P" ? (S.resume ? "Pause beenden, weiter mit " + esc(typeName(S.resume)) + (S.resume.c ? " · " + esc(S.resume.c) : "") : "Pause beenden") : "Stopp"}</button></div>`;
+  return `<div class="card run"><b>${esc(typeName(r))}${r.c ? " · " + esc(r.c) : ""}</b> seit ${r.d !== today() ? fd(r.d) + " " : ""}<input id="rst" class="rst" type="time" value="${esc(r.s)}" aria-label="Startzeit ändern" title="Startzeit ändern"><span class="rsti" aria-hidden="true">✎</span><span id="tmr"></span>${sw}${isInt(r.c) && r.t !== "Z" ? `<label style="color:inherit">Was wird gemacht?</label><input id="rdet" value="${esc(r.detail || "")}" placeholder="Beschrieb für diesen Abschnitt" enterkeyhint="done"><button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:8px" data-act="nextseg">Nächster Abschnitt (neuer Beschrieb)</button>` : ""}${r.t === "F" ? `<label style="color:inherit">Kilometer (optional)</label><input id="rkm" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.km || "")}" placeholder="km"><label class="an" style="color:inherit;margin-top:8px"><input id="ran" type="checkbox" ${r.a ? "checked" : ""}> mit Anhänger</label><button class="stop" style="background:var(--ink);color:var(--inkx)" data-act="arrived">Angekommen: Arbeit starten</button>` : ""}${r.c && !isInt(r.c) ? (tab === "e" ? quickNote(r.c, monday(r.d), 1) : `<details id="rq" ${rqOpen ? "open" : ""} style="margin-top:6px"><summary>Notiz erfassen</summary>${quickNote(r.c, monday(r.d), 1)}</details>`) : ""}${r.c && !isInt(r.c) && (r.t === "A" || r.t === "Z") ? `<button class="sec" style="color:inherit;border-color:currentColor;width:100%;margin-top:10px" data-act="finish" data-c="${esc(baseOf(r.c))}">Beim Kunden fertig<small style="display:block;font-weight:400">Rückfahrt eintragen, Rapport zeigen</small></button>` : ""}<button class="stop" data-act="stop">${r.t === "P" ? (S.resume ? "Pause beenden, weiter mit " + esc(typeName(S.resume)) + (S.resume.c ? " · " + esc(S.resume.c) : "") : "Pause beenden") : "Stopp"}</button></div>`;
 }
 
 
@@ -3040,7 +3192,7 @@ function viewToday() {
     r = S.running;
   const ru = r && r.d === today() && r.s !== nowHM() ? [{ ...r, id: "run", e: nowHM(), km: 0 }] : [],
     al = es.concat(ru);
-  return `<div class="card"><h2>Heute · ${fd(today())}</h2>${totals(al, 1)}${ru.length ? `<div class="mut" style="font-size:.8rem;margin-top:4px">Inklusive laufender Tätigkeit bis ${nowHM()}.</div>` : ""}${timeline([[fd(today()), al, al]])}${es.length ? `<div class="tl-e" style="margin-top:10px">${es.map((e) => todayEntry(e, 1)).join("")}</div><div class="mut" style="font-size:.8rem;margin-top:6px">Eintrag antippen zum Ändern.</div>` : '<p class="mut">Noch keine gespeicherten Einträge heute.</p>'}</div>`;
+  return `<div class="card"><h2>Heute · ${fd(today())}</h2>${totals(al, 1)}${ru.length ? `<div class="mut" style="font-size:.8rem;margin-top:4px">Inklusive laufender Tätigkeit bis ${nowHM()}.</div>` : ""}${timeline([[fd(today()), al, al]])}${es.length ? `<div class="tl-e" style="margin-top:10px">${es.map((e) => todayEntry(e, 1)).join("")}</div><div class="mut" style="font-size:.8rem;margin-top:6px">Eintrag antippen zum Ändern.</div>` : '<p class="mut">Noch keine gespeicherten Einträge heute.</p>'}${fsBlock(today())}</div>`;
 }
 
 // Ein Kunden-Knopf im Nachtrag-Formular
@@ -3107,12 +3259,14 @@ function weekData() {
     es = S.entries
       .filter((e) => e.d >= wk && e.d <= end)
       .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : tm(a.s) - tm(b.s))),
+    ef = eff(es),
     by = Object.create(null);
-  es.forEach((e) => {
+  // es = echte Einträge (Zeitleiste, Tagestotale), ef = wirksame Einträge mit verteilter Fahrt (Kundenansichten, Text)
+  ef.forEach((e) => {
     const k = e.c || "Interne Arbeit";
     (by[k] = by[k] || []).push(e);
   });
-  return { end, es, by };
+  return { end, es, ef, by };
 }
 
 // Erzeugt «Rapport als Text»
@@ -3136,7 +3290,9 @@ function expText0(c) {
       const l = by[k],
         n = getN(wk, k),
         pf = pendFor(k, wk, false),
-        md = multiDay(l, [n.a, n.m, pf]);
+        pn = pf.filter((x) => !x.from),
+        pc = pf.filter((x) => x.from),
+        md = multiDay(l, [n.a, n.m, pn]);
       return (
         `${k === "Interne Arbeit" ? "Interne Arbeit" : "Kunde: " + k}\nKW ${kw(wk)} (${fd(wk)}–${fd(end)}${end.slice(0, 4)})\n` +
         l
@@ -3148,7 +3304,8 @@ function expText0(c) {
         `\nArbeit ${fmt(sum(l, "A"))}, Zusatzarbeit ${fmt(sum(l, "Z"))}, Lager intern ${fmt(sum(l, "L"))}, Fahrt ${fmt(sum(l, "F"))}, Pause ${fmt(sum(l, "P"))}, Total ${fmt(sum(l))}, ${km(kmSum(l))}` +
         txtList("Ausgeführte Arbeiten", k, n.a, md, (x) => "- " + x.t) +
         txtList("Material", k, n.m, md, (x) => "- " + x.t) +
-        txtList("Pendenz", k, pf, md, pLine)
+        txtList("Pendenz", k, pn, md, pLine) +
+        txtList(pn.length ? "Pendenz aus früheren Wochen" : "Pendenz", k, pc, false, pLine)
       );
     })
     .join("\n\n");
@@ -3218,13 +3375,13 @@ const expCard = () =>
 
 function viewWeek() {
   kcBuild(wk);
-  const { es } = weekData();
+  const { es, ef } = weekData();
   let h = weekNav();
   h += `<div class="card"><h2>Woche gesamt</h2>${totals(es, 1)}</div>`;
   h += statusCard(es);
   h += dayCard(es);
   if (!es.length) h += '<div class="card mut">Keine Einträge in dieser Woche.</div>';
-  h += custList(es);
+  h += custList(ef);
   h += pendCard() + doneCard();
   h += nachForm();
   h += rapCard();
@@ -3305,7 +3462,7 @@ const weekNav = () => {
 // Antippen zeigt Stichworte, Adresse, Rückfahrt und den Wochenrapport dieses Kunden.
 function viewKunden() {
   kcBuild(wk);
-  const { es } = weekData(),
+  const { ef: es } = weekData(),
     op = openPendBy(),
     bases = [...new Set(S.customers.map(baseOf))].sort((a, b) => isInt(a) - isInt(b) || a.localeCompare(b));
   let h = weekNav();
@@ -3558,7 +3715,7 @@ function sheet(b, w, single) {
   if (!pdfHas(b, w)) return "";
   const e6 = addDays(w, 6),
     inW = (e) => e.d >= w && e.d <= e6,
-    all = S.entries.filter((e) => (b ? e.c && baseOf(e.c) === b : e.t === "L") && inW(e) && pdfIn(e.d)),
+    all = eff(S.entries.filter((e) => inW(e) && pdfIn(e.d))).filter((e) => (b ? e.c && baseOf(e.c) === b : e.t === "L")),
     r = S.running;
   if (single && b && r && r.c && baseOf(r.c) === b && inW(r) && pdfIn(r.d) && r.s !== nowHM())
     all.push({
@@ -3583,13 +3740,23 @@ function sheet(b, w, single) {
   all.forEach((e) => (d[e.d] = d[e.d] || []).push(e));
   // Eine Stichwortliste. p = Pendenzen: ein leeres Kästchen davor (es stehen nur offene auf dem Rapport)
   const li = (a, p) =>
-    `<ul${p ? ' class="pl"' : ""}>` + a.map((x) => "<li>" + (p ? '<span class="bx"></span>' : "") + esc(x.t) + "</li>").join("") + "</ul>";
+    `<ul${p ? ' class="pl"' : ""}>` +
+    a.map((x) => "<li>" + (p ? '<span class="bx"></span>' : "") + esc(x.t) + (x.from ? ` <span class="pn">(seit KW ${kw(x.from)})</span>` : "") + "</li>").join("") +
+    "</ul>";
   // Tages- und Phasen-Überschriften nur, wenn es bei diesem Standort mehrere Arbeitstage gibt
-  const sd = (c) => multiDay(all.filter((e) => e.c === c), [nl(c, "a"), nl(c, "m"), pl(c)]),
+  const sd = (c) => multiDay(all.filter((e) => e.c === c), [nl(c, "a"), nl(c, "m"), pl(c).filter((x) => !x.from)]),
     nh = (c, a, p) =>
-      noteGroups(c, a, sd(c))
+      !a.length
+        ? ""
+        : noteGroups(c, a, sd(c))
         .map((g) => (g.d ? `<div class="nd">${fd(g.d)}</div>` : "") + (g.p ? `<div class="np">${esc(g.p)}</div>` : "") + li(g.l, p))
         .join("");
+  const pnh = (c) => {
+    const p = pl(c),
+      ca = p.filter((x) => x.from),
+      h = nh(c, p.filter((x) => !x.from), true);
+    return h + (ca.length ? (h ? '<div class="nd">Aus früheren Wochen</div>' : "") + li(ca, true) : "");
+  };
   const grp = (f, title) => {
     const q = (c) => (f === "p" ? pl(c) : nl(c, f)),
       g = locs.filter((c) => q(c).length);
@@ -3597,10 +3764,15 @@ function sheet(b, w, single) {
       ? "<h3>" +
           title +
           "</h3>" +
-          g.map((c) => (ml && loc(c) ? "<div><b>" + esc(loc(c)) + "</b></div>" : "") + nh(c, q(c), f === "p")).join("")
+          g
+            .map((c) => (ml && loc(c) ? "<div><b>" + esc(loc(c)) + "</b></div>" : "") + (f === "p" ? pnh(c) : nh(c, q(c), false)))
+            .join("")
       : "";
   };
-  const orte = locs.map(loc).filter(Boolean);
+  const orte = locs
+    .filter((c) => all.some((e) => e.c === c) || nl(c, "a").length || nl(c, "m").length || pl(c).some((x) => !x.from))
+    .map(loc)
+    .filter(Boolean);
   const ttl = "Wochenrapport KW " + kw(w) + (pdfDays.length ? " (Nachlieferung)" : "");
   let hd = `<div>${pdfDays.length ? "Nachlieferung für " + pdfDays.map(fd).join(", ") : fd(w) + "–" + fd(e6)}${e6.slice(0, 4)}</div><div class="ap">Arbeitsplatz: ${b ? esc(b) + (isInt(b) ? " (intern)" : "") : "Interne Arbeit"}</div>`;
   if (orte.length) hd += `<div>${orte.length > 1 ? "Orte" : "Ort"}: ${esc(orte.join(", "))}</div>`;
@@ -3707,7 +3879,7 @@ function weekSheet(w) {
         }
         i = j;
       }
-      return o + tot(fd(x) + " Total", es) + `<tr class="sp"><td colspan="${cols}"></td></tr>`;
+      return o + tot(fd(x) + " Total" + (S.fs[x] && fsPlan(x) ? " · Fahrt in den Kundenrapporten auf Kunden verteilt" : ""), es) + `<tr class="sp"><td colspan="${cols}"></td></tr>`;
     })
     .join("");
   return `<section class="pg"><h1>Wochenübersicht KW ${kw(w)}</h1><div class="hd"><div>${fd(w)}–${fd(e6)}${e6.slice(0, 4)}</div>${nm.length ? "<div>Name des Arbeiters: <b>" + esc(nm.join(", ")) + "</b></div>" : ""}</div>${prTimeline(d)}<table><tr><th>Tag</th><th>Kunde</th><th>Arbeiten</th>${hk ? '<th class="n">km</th>' : ""}<th>Zeit</th><th class="n">Std.</th></tr>${rows}${tot("Woche Total", all)}</table><p class="fn">Pausen stehen ohne Stunden in der Tabelle und zählen nicht zum Total.</p>${only.length ? `<p class="fn">Nur Stichworte, ohne Zeiteintrag (siehe Kundenrapport): <b>${esc(only.join(", "))}</b></p>` : ""}</section>`;
@@ -3938,7 +4110,7 @@ document.addEventListener("click", (ev) => {
     mf = null;
     mOpen = kvOpen = opOpen = odOpen = false;
     dl = null;
-    eo = dOpen = cOpen = kvq = kcq = "";
+    eo = dOpen = cOpen = kvq = kcq = fsOpen = "";
   } else if (a === "tocust") {
     tab = "k";
     cOpen = b.dataset.c;
@@ -4120,6 +4292,9 @@ document.addEventListener("click", (ev) => {
       return;
     const snap = JSON.stringify(S);
     S.entries = S.entries.filter((e) => e.d > lim);
+    Object.keys(S.fs).forEach((k) => {
+      if (k <= lim) delete S.fs[k];
+    });
     Object.keys(S.notes).forEach((k) => {
       const w = k.slice(0, k.indexOf("|"));
       if (addDays(w, 6) <= lim) {
@@ -4268,6 +4443,27 @@ document.addEventListener("click", (ev) => {
       const x = l.splice(i, 1)[0];
       setUndo("Notiz gelöscht", () => l.splice(Math.min(i, l.length), 0, x));
     }
+  } else if (a === "fsopen") {
+    if (okDate(b.dataset.d)) fsOpen = b.dataset.d;
+  } else if (a === "fscancel") {
+    fsOpen = "";
+  } else if (a === "fsdo") {
+    const d = b.dataset.d;
+    fsOpen = "";
+    if (okDate(d) && !S.fs[d] && fsPlan(d)) {
+      S.fs[d] = 1;
+      setUndo("Fahrt auf Kunden verteilt", () => {
+        delete S.fs[d];
+      });
+    }
+  } else if (a === "fsoff") {
+    const d = b.dataset.d;
+    if (okDate(d) && S.fs[d]) {
+      delete S.fs[d];
+      setUndo("Aufteilung aufgehoben", () => {
+        S.fs[d] = 1;
+      });
+    }
   } else if (a === "ndelall") {
     // Alle erledigten Pendenzen aller Kunden löschen (nach Rückfrage, mit «Rückgängig»)
     const hits = [];
@@ -4405,6 +4601,13 @@ document.addEventListener("click", (ev) => {
 
 // Eingaben: jedes Feld trägt data-f="…". Wird ein Wert geändert, landet er hier in S
 document.addEventListener("change", (ev) => {
+  // Startzeit der laufenden Tätigkeit
+  if (ev.target.id === "rst") {
+    setStart(ev.target.value);
+    save();
+    render();
+    return;
+  }
   // Beschrieb der laufenden internen Arbeit: beim Verlassen des Feldes kürzen (Ø, ×, Stk., m …)
   if (ev.target.id === "rdet" && S.running) {
     ev.target.value = S.running.detail = kurz(ev.target.value).trim();
