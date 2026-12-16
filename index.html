@@ -29,6 +29,8 @@
   --run: #f5e9c9;
   --runx: #5b481b;
   --bad: #b3261e;
+  --badbg: rgba(179, 38, 30, 0.09);
+  --onbad: #fff;
   --extra: #dcece5;
   --extra-tx: #285943;
   --internal: #eef1f4;
@@ -58,6 +60,8 @@
     --run: #514522;
     --runx: #fff0bd;
     --bad: #ff8a80;
+    --badbg: rgba(255, 138, 128, 0.16);
+    --onbad: #3a0b07;
     --extra: #294438;
     --extra-tx: #c5e6d4;
     --internal: #303945;
@@ -84,6 +88,8 @@
   --run: #514522;
   --runx: #fff0bd;
   --bad: #ff8a80;
+  --badbg: rgba(255, 138, 128, 0.16);
+  --onbad: #3a0b07;
   --extra: #294438;
   --extra-tx: #c5e6d4;
   --internal: #303945;
@@ -1123,6 +1129,92 @@ details > summary {
   font-size: 0.8rem;
   color: var(--bad);
 }
+/* Überschneidung (seit v66): Tag und Balken rot umrandet, darunter eine fette rote Zeile, die den Tag öffnet */
+.tl-r.ow .tl-d {
+  color: var(--bad);
+  font-weight: 700;
+}
+.tl-r.ow .tl-b {
+  border-color: var(--bad);
+  box-shadow: 0 0 0 1px var(--bad);
+}
+.tl-r.ow {
+  flex-wrap: wrap;
+}
+.tl-w {
+  flex: 0 0 calc(100% - 68px);
+  box-sizing: border-box;
+  margin: 0 0 0 68px;
+  padding: 5px 8px;
+  border: 0;
+  border-left: 3px solid var(--bad);
+  border-radius: 4px;
+  background: var(--badbg);
+  color: var(--bad);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ovw {
+  margin: 0 0 10px;
+  padding: 9px 10px;
+  border: 1.5px solid var(--bad);
+  border-radius: 8px;
+  background: var(--badbg);
+  color: var(--bad);
+  font-size: 0.88rem;
+}
+.ovw b {
+  display: block;
+  font-size: 1rem;
+}
+.ovw .ovd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.ovb {
+  padding: 6px 12px;
+  border: 1.5px solid var(--bad);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--bad);
+  font: inherit;
+  font-weight: 700;
+}
+.today-entry.cl {
+  background: var(--badbg);
+}
+.clw {
+  color: var(--bad);
+  font-size: 1.2em;
+  font-weight: 800;
+}
+.today-entry small.clm {
+  color: var(--bad);
+  font-weight: 600;
+}
+.tabs .rwarn {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--bad);
+  color: var(--onbad);
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+  vertical-align: middle;
+}
+.tabs button.on .rwarn {
+  box-shadow: 0 0 0 2px var(--inkx);
+}
 .tl-g {
   border: 1.5px dashed var(--bad);
   box-sizing: border-box;
@@ -1530,7 +1622,7 @@ details.card.st > summary {
 </style>
 </head>
 <body>
-<h1>Rapport <small class="mut" style="font-weight:400">v65</small></h1>
+<h1>Rapport <small class="mut" style="font-weight:400">v66</small></h1>
 <div id="app"></div><div id="print"></div>
 <script>
 /* ==========================================================================
@@ -2201,6 +2293,7 @@ let mOpen = false,
   mfocus = false,
   goC = false,
   goBk = false,
+  goD = "", // Tag in «Woche», zu dem nach dem Zeichnen gescrollt wird (Warnung bei Überschneidung)
   kcq = "";
 
 // «Rückgängig» und welche Felder gerade aufgeklappt sind (Pendenzen, Tag, Kunde)
@@ -2399,20 +2492,21 @@ function endPause() {
   if (rs) S.running = { c: rs.c, t: rs.t, detail: rs.detail, d: today(), s: nowHM(), km: "", a: 0 };
 }
 
-// Sucht einen anderen Eintrag, der sich zeitlich mit e überschneidet
-function clash(e) {
-  if (e.s === e.e) return undefined;
+// Sucht einen anderen Eintrag, der sich zeitlich mit e überschneidet. all = true: alle solchen Einträge als Liste (seit v66)
+function clash(e, all) {
+  if (e.s === e.e) return all ? [] : undefined;
   const [a, b] = absI(e),
     p = addDays(e.d, -1),
     n = addDays(e.d, 1),
     r = S.running;
   const pool =
     r && e.id !== "run" && r.s !== nowHM() ? S.entries.concat([{ ...r, id: "run", e: nowHM() }]) : S.entries;
-  return pool.find((x) => {
+  const hit = (x) => {
     if (x.id === e.id || x.s === x.e || (x.d !== e.d && x.d !== p && x.d !== n)) return false;
     const [c, d] = absI(x);
     return a < d && c < b;
-  });
+  };
+  return all ? pool.filter(hit) : pool.find(hit);
 }
 
 // Prüft Von/Bis: gleiche Zeiten ablehnen, bei Mitternacht oder über 12 Stunden nachfragen
@@ -2944,7 +3038,9 @@ function row(e, editable = true) {
 
 // Eine Zeile in der Liste der Einträge, aufklappbar zum Ändern
 function todayEntry(e, wc) {
-  const cls =
+  const ks = clash(e, true), // die anderen Einträge, mit denen sich e überschneidet (seit v66 sichtbar benannt)
+    k = ks[0],
+    cls =
     e.t === "F"
       ? "travel"
       : e.t === "Z"
@@ -2954,7 +3050,7 @@ function todayEntry(e, wc) {
           : e.t === "P"
             ? "pause"
             : "work";
-  return `<details class="ed te" data-id="${esc(e.id)}" ${eo === e.id ? "open" : ""}><summary class="today-entry ${cls}"${e.t === "P" ? "" : isInt(e.c) || e.t === "L" ? ` style="border-left-color:${icOf(e.c)}"` : e.c ? ` style="border-left-color:${kcOf(e.c)}"` : ""}><span class="today-kind ${cls}">${wc && e.c ? `<span class="tk-c">${esc(e.c)}</span>` : ""}<span class="tk-t">${esc(typeName(e))}${e.t === "F" && e.km ? ` · ${km(e.km)}${e.a ? " · Anhänger" : ""}` : ""}</span></span><span class="today-time">${esc(e.s)}–${esc(e.e)}${clash(e) ? " ⚠" : ""}</span><b class="today-duration">${absorbed(e) ? "–" : fmt(hrs(e))}</b>${absorbed(e) ? '<small class="mut">Zeit zählt bei der Arbeit</small>' : ""}${dsc(e) ? `<small class="mut">${esc(dsc(e))}</small>` : ""}</summary><div class="te-b">${row(e, true)}</div></details>`;
+  return `<details class="ed te" data-id="${esc(e.id)}" ${eo === e.id ? "open" : ""}><summary class="today-entry ${cls}${k ? " cl" : ""}"${e.t === "P" ? "" : isInt(e.c) || e.t === "L" ? ` style="border-left-color:${icOf(e.c)}"` : e.c ? ` style="border-left-color:${kcOf(e.c)}"` : ""}><span class="today-kind ${cls}">${wc && e.c ? `<span class="tk-c">${esc(e.c)}</span>` : ""}<span class="tk-t">${esc(typeName(e))}${e.t === "F" && e.km ? ` · ${km(e.km)}${e.a ? " · Anhänger" : ""}` : ""}</span></span><span class="today-time">${esc(e.s)}–${esc(e.e)}${k ? ' <b class="clw" aria-label="Überschneidung">⚠</b>' : ""}</span><b class="today-duration">${absorbed(e) ? "–" : fmt(hrs(e))}</b>${k ? `<small class="clm">⚠ überschneidet sich mit ${esc(ovName(k))} ${esc(k.s)}–${esc(k.e)}${ks.length === 2 ? " und 1 weiterem Eintrag" : ks.length > 2 ? " und " + (ks.length - 1) + " weiteren Einträgen" : ""}</small>` : ""}${absorbed(e) ? '<small class="mut">Zeit zählt bei der Arbeit</small>' : ""}${dsc(e) ? `<small class="mut">${esc(dsc(e))}</small>` : ""}</summary><div class="te-b">${row(e, true)}</div></details>`;
 }
 
 // Zeile mit den Totalen: Arbeit, Zusatz, Intern, Fahrt, Pause, Total, Kilometer
@@ -3012,26 +3108,51 @@ function tlData(es) {
       .sort((x, y) => x.a - y.a),
     gaps = [],
     ov = [];
-  let end = null;
+  let end = null,
+    last = null; // last = der Eintrag, der am spätesten endet
   iv.forEach((x) => {
     if (end !== null) {
       // Lücken unter 10 Minuten werden nicht gemeldet, sie verschwinden ohnehin in der Rundung auf Viertelstunden
       if (x.a - end >= 10) gaps.push([end, x.a]);
-      else if (x.a < end) ov.push([x.a, Math.min(end, x.b)]);
+      // Überschneidung: von, bis und (seit v66) die beiden beteiligten Einträge
+      else if (x.a < end) ov.push([x.a, Math.min(end, x.b), last, x.e]);
     }
-    end = end === null ? x.b : Math.max(end, x.b);
+    if (end === null || x.b > end) {
+      end = x.b;
+      last = x.e;
+    }
   });
   return { iv, gaps, ov };
 }
 
 // Zeitleiste: Farben der Balken je Art
-// Kundenfarben (seit v53, Palette und Vergabe seit v55): Jeder Kunde behält seine Farbe die ganze Woche.
-// Sechs ruhige Töne ohne Rot und Orange, damit Lücken und Überschneidungen (rot) die einzigen Warnfarben bleiben.
-// Vergabe nach Stunden, aber so, dass zwei Kunden am selben Tag nie dieselbe Farbe haben (solange die Palette reicht).
+// Kundenfarben (seit v53, Palette und Vergabe neu seit v66): Jeder Kunde behält seine Farbe die ganze Woche.
+// Sechs Töne ohne Rot, Orange und Gelb, damit Lücken und Überschneidungen (rot) die einzigen Warnfarben bleiben und intern (gelb) einzigartig ist.
+// Die Töne liegen im Farbraum weit auseinander (kleinster Abstand ΔE 34, vorher 14) und tragen alle weisse Schrift.
+// Vergabe: Kunden, die an einem Tag zeitlich direkt nacheinander kommen, bekommen möglichst weit entfernte Farben;
+// Kunden am selben Tag, aber nicht direkt nacheinander, nur leicht. Kein Zufall: gleiche Daten geben immer gleiche Farben.
 // Arbeit und Zusatz voll, Fahrt derselbe Ton blass, intern gelb, Pause schraffiert.
-const KC = ["#4a7fc1", "#2a9d8f", "#8a6fc7", "#5fa35a", "#3b8fb5", "#a08cd6"];
+const KC = ["#2d62bd", "#12908a", "#9150c6", "#659a28", "#505b69", "#2e96cc"];
 let kcMap = Object.create(null),
-  kcWeek = "";
+  kcWeek = "",
+  kcDE = null;
+// Abstand der Farben von KC im Lab-Farbraum (ΔE), als Tabelle einmal berechnet
+function kcDist() {
+  if (kcDE) return kcDE;
+  const lab = KC.map((h) => {
+    const c = [1, 3, 5].map((i) => {
+        const v = parseInt(h.substr(i, 2), 16) / 255;
+        return v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92;
+      }),
+      f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116),
+      X = f((0.4124 * c[0] + 0.3576 * c[1] + 0.1805 * c[2]) / 0.95047),
+      Y = f(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]),
+      Z = f((0.0193 * c[0] + 0.1192 * c[1] + 0.9505 * c[2]) / 1.08883);
+    return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
+  });
+  kcDE = lab.map((p) => lab.map((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])));
+  return kcDE;
+}
 // Farben der Woche w vergeben
 function kcBuild(w) {
   if (kcWeek === w) return;
@@ -3039,26 +3160,62 @@ function kcBuild(w) {
   kcMap = Object.create(null);
   const e6 = addDays(w, 6),
     mins = Object.create(null),
-    days = Object.create(null); // Kunde -> Tage, an denen er vorkommt
+    byDay = Object.create(null); // Tag -> Einträge mit Kunde
   S.entries
     .concat(S.running ? [S.running] : [])
     .filter((e) => e.d >= w && e.d <= e6 && e.c && !isInt(e.c) && e.t !== "P" && e.t !== "L")
     .forEach((e) => {
       mins[e.c] = (mins[e.c] || 0) + Math.max(0, tm(e.e || nowHM()) - tm(e.s));
-      (days[e.c] = days[e.c] || new Set()).add(e.d);
+      (byDay[e.d] = byDay[e.d] || []).push(e);
     });
   const order = Object.keys(mins).sort((a, b) => mins[b] - mins[a] || a.localeCompare(b)),
-    count = KC.map(() => 0);
-  order.forEach((c) => {
-    // Farben, die ein Kunde am selben Tag schon hat, meiden
-    const taken = new Set(order.filter((o) => kcMap[o] && [...days[o]].some((d) => days[c].has(d))).map((o) => kcMap[o]));
-    // unter den freien Farben die bisher am seltensten vergebene, damit sich die Woche über alle Töne verteilt
-    const free = KC.filter((x) => !taken.has(x)),
-      pool = free.length ? free : KC;
-    const k = pool.reduce((a, b) => (count[KC.indexOf(b)] < count[KC.indexOf(a)] ? b : a));
-    kcMap[c] = k;
-    count[KC.indexOf(k)]++;
+    W = Object.create(null); // W[a][b] = wie stark sich a und b nicht gleichen sollen
+  const link = (a, b, v) => {
+    if (a === b) return;
+    (W[a] = W[a] || Object.create(null))[b] = (W[a][b] || 0) + v;
+    (W[b] = W[b] || Object.create(null))[a] = (W[b][a] || 0) + v;
+  };
+  Object.keys(byDay).forEach((d) => {
+    const cs = byDay[d]
+      .slice()
+      .sort((a, b) => tm(a.s) - tm(b.s) || (a.c < b.c ? -1 : a.c > b.c ? 1 : 0))
+      .map((e) => e.c)
+      .filter((c, i, a) => i === 0 || c !== a[i - 1]); // Kunden in zeitlicher Reihenfolge, Wiederholungen zusammengefasst
+    cs.forEach((c, i) => {
+      if (i) link(cs[i - 1], c, 1); // direkt nacheinander: voll
+      cs.slice(i + 1).forEach((o) => link(c, o, 0.25)); // sonst am selben Tag: leicht
+    });
   });
+  const D = kcDist(),
+    ix = Object.create(null), // Kunde -> Nummer der Farbe
+    count = KC.map(() => 0);
+  // Kosten, wenn Kunde c die Farbe k bekommt: gleiche Farbe wie ein Nachbar kostet sehr viel, sonst je näher, desto mehr.
+  // Dazu ein kleiner Zuschlag für oft vergebene Farben, damit sich die Woche über alle Töne verteilt.
+  const cost = (c, k) =>
+    Object.keys(W[c] || {}).reduce(
+      (t, o) => (ix[o] === undefined ? t : t + W[c][o] * (ix[o] === k ? 1e6 : 1e5 / (D[k][ix[o]] * D[k][ix[o]] + 1))),
+      count[k] * 2,
+    );
+  const best = (c) => KC.reduce((b, _, k) => (cost(c, k) < cost(c, b) ? k : b), 0);
+  order.forEach((c) => {
+    ix[c] = best(c);
+    count[ix[c]]++;
+  });
+  // Nachbessern: jeder Kunde prüft mit den Farben der anderen, ob ein anderer Ton besser wäre (höchstens drei Runden)
+  for (let r = 0; r < 3; r++) {
+    let moved = false;
+    order.forEach((c) => {
+      count[ix[c]]--;
+      const b = best(c);
+      if (cost(c, b) < cost(c, ix[c]) - 1e-9) {
+        ix[c] = b;
+        moved = true;
+      }
+      count[ix[c]]++;
+    });
+    if (!moved) break;
+  }
+  order.forEach((c) => (kcMap[c] = KC[ix[c]]));
 }
 // Farbe eines Kunden; ein Kunde ohne Eintrag in der Woche bekommt die erste Farbe
 const kcOf = (c) => kcMap[c] || KC[0];
@@ -3105,6 +3262,22 @@ function barLbl(v, span, px, cw) {
 }
 const lblStyle = (e) => (isInt(e.c) ? ";color:#2b2200" : "");
 
+// Name eines Eintrags für die Warnung bei einer Überschneidung (seit v66): «Moser», «Fahrt Moser», «Pause»
+function ovName(e) {
+  const n = e.c ? baseOf(e.c) : "";
+  return e.t === "P" ? "Pause" : e.t === "F" ? "Fahrt" + (n ? " " + n : "") : n || typeName(e);
+}
+
+// Rote Zeile mit der Überschneidung und den zwei beteiligten Einträgen, direkt unter dem Balken des Tages (seit v66).
+// g = [von, bis, Eintrag, Eintrag] aus tlData. Sie liegt in der Zeile des Tages: Antippen öffnet oder schliesst den Tag wie sonst auch.
+function ovLine(g) {
+  return `<span class="tl-w">⚠ Überschneidung ${hm(g[0])}–${hm(g[1])}${
+    g[2] && g[3]
+      ? `: ${esc(ovName(g[2]))} ${esc(g[2].s)}–${esc(g[2].e)} und ${esc(ovName(g[3]))} ${esc(g[3].s)}–${esc(g[3].e)}`
+      : ""
+  }</span>`;
+}
+
 // Zeichnet die Zeitleiste. list = Tage lassen sich aufklappen (Tab Woche)
 function timeline(days, list) {
   const D = days.map(([lab, es, tot, dt]) => ({ lab, tot, dt, ...tlData(es) })).filter((x) => x.iv.length);
@@ -3132,7 +3305,7 @@ function timeline(days, list) {
     : "";
   return `<div class="tl">${leg}<div class="tl-ax">${ax.join("")}</div>${D.map(
     (x) =>
-      `${list ? `<details class="tld" data-d="${esc(x.dt)}" ${dOpen === x.dt ? "open" : ""}><summary class="tl-r">` : '<div class="tl-r">'}<span class="tl-d">${x.lab}</span><div class="tl-b">${x.iv.map((v) => { const t = barLbl(v, hi - lo, 230, 6.6); return seg(v.a, v.b, tlCol(v.e) + (t ? lblStyle(v.e) : ""), "", t); }).join("")}${x.gaps.map((g) => seg(g[0], g[1], "", "tl-g")).join("")}${x.ov.map((g) => seg(g[0], g[1], "", "tl-o")).join("")}</div><b class="tl-t">${fmt(sum(x.tot))}</b>${
+      `${list ? `<details class="tld" data-d="${esc(x.dt)}" ${dOpen === x.dt ? "open" : ""}><summary class="tl-r${x.ov.length ? " ow" : ""}">` : `<div class="tl-r${x.ov.length ? " ow" : ""}">`}<span class="tl-d">${x.lab}</span><div class="tl-b">${x.iv.map((v) => { const t = barLbl(v, hi - lo, 230, 6.6); return seg(v.a, v.b, tlCol(v.e) + (t ? lblStyle(v.e) : ""), "", t); }).join("")}${x.gaps.map((g) => seg(g[0], g[1], "", "tl-g")).join("")}${x.ov.map((g) => seg(g[0], g[1], "", "tl-o")).join("")}</div><b class="tl-t">${fmt(sum(x.tot))}</b>${x.ov.map(ovLine).join("")}${
         list
           ? `</summary><div class="tl-e">${daySum(x.tot)}${[...x.tot]
               .sort(srt)
@@ -3140,12 +3313,7 @@ function timeline(days, list) {
               .join("")}</div>${fsBlock(x.dt)}</details>`
           : "</div>"
       }${
-        x.gaps.length || x.ov.length
-          ? `<div class="tl-i">${x.gaps
-              .map((g) => "Lücke " + hm(g[0]) + "–" + hm(g[1]))
-              .concat(x.ov.map((g) => "Überschneidung " + hm(g[0]) + "–" + hm(g[1])))
-              .join(" · ")}</div>`
-          : ""
+        x.gaps.length ? `<div class="tl-i">${x.gaps.map((g) => "Lücke " + hm(g[0]) + "–" + hm(g[1])).join(" · ")}</div>` : ""
       }`,
   ).join("")}${
     list
@@ -3183,9 +3351,14 @@ function dayCard(es) {
     st = weekIssues(es),
     parts = [];
   if (st.gaps) parts.push(st.gaps + (st.gaps === 1 ? " Lücke" : " Lücken"));
-  if (st.ov) parts.push(st.ov + (st.ov === 1 ? " Überschneidung" : " Überschneidungen"));
+  // Überschneidungen sind ein Fehler in den Zeiten: rote Leiste mit einem Knopf je Tag (seit v66)
+  const ovw = st.ov
+    ? `<div class="ovw" role="alert"><b>⚠ ${st.ov} ${st.ov === 1 ? "Überschneidung" : "Überschneidungen"}</b><span>Die Zeit zählt doppelt. Von/Bis prüfen:</span><span class="ovd">${st.ovDays
+        .map((x) => `<button type="button" class="ovb" data-act="ovgo" data-d="${esc(x)}">${esc(fd(x))}</button>`)
+        .join("")}</span></div>`
+    : "";
   return k.length
-    ? `<div class="card"><h2>Tage</h2>${parts.length ? `<div class="mut" style="font-size:.8rem;margin:-4px 0 8px">Rot markiert: ${parts.join(" · ")}</div>` : ""}${timeline(
+    ? `<div class="card"><h2>Tage</h2>${ovw}${parts.length ? `<div class="mut" style="font-size:.8rem;margin:-4px 0 8px">Rot markiert: ${parts.join(" · ")}</div>` : ""}${timeline(
         k.map((x) => [fd(x), d[x], d[x], x]),
         1,
       )}</div>`
@@ -3403,12 +3576,16 @@ function weekIssues(es) {
   es.forEach((e) => (d[e.d] = d[e.d] || []).push(e));
   let gaps = 0,
     ov = 0;
-  Object.keys(d).forEach((k) => {
-    const t = tlData(d[k]);
-    gaps += t.gaps.length;
-    ov += t.ov.length;
-  });
-  return { gaps, ov };
+  const ovDays = [];
+  Object.keys(d)
+    .sort()
+    .forEach((k) => {
+      const t = tlData(d[k]);
+      gaps += t.gaps.length;
+      ov += t.ov.length;
+      if (t.ov.length) ovDays.push(k);
+    });
+  return { gaps, ov, ovDays };
 }
 
 // Karte «Rapporte» im Tab «Kunden»: die Kundenrapporte (fürs Büro) und der Rapport als Text, für alle Kunden der Woche
@@ -4016,9 +4193,17 @@ function render() {
 const GEAR =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
 
+// Gibt es in der laufenden Woche (die mit heute) eine Überschneidung? Dann trägt der Tab «Woche» ein rotes Ausrufezeichen (seit v66)
+function weekOverlap() {
+  const w = monday(today()),
+    e6 = addDays(w, 6);
+  return weekIssues(S.entries.filter((e) => e.d >= w && e.d <= e6)).ov > 0;
+}
+
 // Die vier Tabs. Läuft eine Tätigkeit und man ist in einem anderen Tab, zeigt «Jetzt» einen roten Punkt
-const tabBar = () =>
-  `<div class="tabs"><div class="seg">${[
+const tabBar = () => {
+  const ow = weekOverlap();
+  return `<div class="tabs"><div class="seg">${[
     ["e", "Jetzt"],
     ["w", "Woche"],
     ["k", "Kunden"],
@@ -4027,9 +4212,10 @@ const tabBar = () =>
     .map(([v, n]) =>
       v === "s"
         ? `<button class="gear ${tab === "s" ? "on" : ""}" data-act="tab" data-v="s" aria-label="Einstellungen" title="Einstellungen">${GEAR}</button>`
-        : `<button class="${tab === v ? "on" : ""}" data-act="tab" data-v="${v}"${v === "e" && S.running && tab !== "e" ? ' aria-label="Jetzt, eine Tätigkeit läuft"' : ""}>${n}${v === "e" && S.running && tab !== "e" ? '<i class="rdot" aria-hidden="true"></i>' : ""}</button>`,
+        : `<button class="${tab === v ? "on" : ""}" data-act="tab" data-v="${v}"${v === "e" && S.running && tab !== "e" ? ' aria-label="Jetzt, eine Tätigkeit läuft"' : v === "w" && ow ? ' aria-label="Woche, Überschneidung in dieser Woche"' : ""}>${n}${v === "e" && S.running && tab !== "e" ? '<i class="rdot" aria-hidden="true"></i>' : ""}${v === "w" && ow ? '<i class="rwarn" aria-hidden="true">!</i>' : ""}</button>`,
     )
     .join("")}</div></div>`;
+};
 
 function render0() {
   const us = used();
@@ -4088,6 +4274,11 @@ function render0() {
     goBk = false;
     const x = $("#bkc");
     if (x && x.scrollIntoView) x.scrollIntoView();
+  }
+  if (goD) {
+    const x = $('details.tld[data-d="' + goD + '"]');
+    goD = "";
+    if (x && x.scrollIntoView) x.scrollIntoView({ block: "start" });
   }
 }
 
@@ -4233,6 +4424,9 @@ document.addEventListener("click", (ev) => {
     if (i < 0) pdfDays = pdfDays.concat(d).sort();
     else pdfDays = pdfDays.filter((x) => x !== d);
     pdOpen = true;
+  } else if (a === "ovgo") {
+    // Warnung bei Überschneidung: den Tag aufklappen und hinscrollen (nur ein gültiges Datum wird übernommen)
+    if (okDate(b.dataset.d)) goD = dOpen = b.dataset.d;
   } else if (a === "pdtoggle") {
     pdOpen = !pdOpen;
     if (!pdOpen) pdfDays = []; // Zuklappen heisst: wieder die ganze Woche (seit v54)
