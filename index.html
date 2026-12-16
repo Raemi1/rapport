@@ -1625,6 +1625,53 @@ details > summary {
     max-width: none;
   }
 }
+/* v68: Unterschrift für mehrere Tage */
+#sgov details.sgd {
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  padding: 2px 10px;
+  margin-bottom: 6px;
+}
+#sgov details.sgd summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+#sgov .sgl.tot span:first-child {
+  display: none;
+}
+#sgov .sgl.tot span:nth-child(2) {
+  flex: 1;
+  white-space: nowrap;
+}
+#sgov details.sgd .sgls {
+  border: 0;
+  padding: 0;
+  margin-bottom: 6px;
+}
+.pg .sgfor {
+  margin-top: 10px;
+  font-size: 0.85em;
+  break-after: avoid;
+}
+/* v68: weitere Arbeiter */
+.crew {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 6px;
+}
+.crew .cx {
+  margin: 0;
+}
+.cw {
+  font-weight: 400;
+  font-size: 0.8em;
+}
 /* v67: Unterschrift */
 .sgr {
   display: flex;
@@ -1864,7 +1911,7 @@ details.card.st > summary {
 </style>
 </head>
 <body>
-<h1>Rapport <small class="mut" style="font-weight:400">v67</small></h1>
+<h1>Rapport <small class="mut" style="font-weight:400">v68</small></h1>
 <div id="app"></div><div id="print"></div>
 <script>
 /* ==========================================================================
@@ -2019,6 +2066,9 @@ function norm(o, keepRun) {
     logoSz: ["s", "m", "l"].includes(o.logoSz) ? o.logoSz : "m",
     sg: Object.create(null),
     wsig: [],
+    crew: Object.create(null),
+    mates: [],
+    sgp: Object.create(null),
   };
   const ids = new Set();
   (Array.isArray(o.entries) ? o.entries : []).forEach((e) => {
@@ -2099,6 +2149,13 @@ function norm(o, keepRun) {
       a.join("").length <= mx,
     bs = (c) => String(c || "").split(", ")[0];
   n.wsig = sgOk(o.wsig, 9000) ? o.wsig.slice() : [];
+  // Zeichnungen: S.sgp[Nummer] = Striche. Ein Tag verweist mit p darauf (seit v68). Nicht gebrauchte Zeichnungen fallen weg.
+  const pool = Object.create(null),
+    pu = Object.create(null);
+  if (o.sgp && typeof o.sgp === "object")
+    Object.keys(o.sgp).forEach((id) => {
+      if (/^[a-z0-9]{1,16}$/.test(id) && sgOk(o.sgp[id], 9000)) pool[id] = o.sgp[id].slice();
+    });
   if (o.sg && typeof o.sg === "object")
     Object.keys(o.sg).forEach((k) => {
       const v = o.sg[k];
@@ -2106,7 +2163,9 @@ function norm(o, keepRun) {
       const dd = k.slice(0, 10),
         b = k.slice(11),
         es = n.entries.filter((e) => e.d === dd && e.c && bs(e.c) === b);
-      if (!es.length || n.intern.includes(b) || !sgOk(v.sig, 9000) || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(str(v.t))) return;
+      const own = sgOk(v.sig, 9000),
+        pid = !own && typeof v.p === "string" && pool[v.p] ? v.p : "";
+      if (!es.length || n.intern.includes(b) || (!own && !pid) || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(str(v.t))) return;
       const r = Object.create(null);
       if (v.r && typeof v.r === "object")
         Object.keys(v.r).forEach((id) => {
@@ -2121,8 +2180,26 @@ function norm(o, keepRun) {
           )
             r[id] = [p[0], p[1]];
         });
-      n.sg[k] = { t: v.t, sig: v.sig.slice(), r, h: num(v.h), k: num(v.k), x: /^[0-9a-f]{1,8}$/.test(str(v.x)) ? v.x : "" };
+      n.sg[k] = { t: v.t, r, h: num(v.h), k: num(v.k), x: /^[0-9a-f]{1,8}$/.test(str(v.x)) ? v.x : "" };
+      if (own) n.sg[k].sig = v.sig.slice();
+      else {
+        n.sg[k].p = pid;
+        pu[pid] = 1;
+      }
     });
+  Object.keys(pool).forEach((id) => {
+    if (pu[id]) n.sgp[id] = pool[id];
+  });
+  // Weitere Arbeiter: S.crew["<Tag>|<Kunde ohne Ort>"] = [Namen], höchstens 3; S.mates = zuletzt gebrauchte Namen (Vorschläge), höchstens 8
+  if (o.crew && typeof o.crew === "object")
+    Object.keys(o.crew).forEach((k) => {
+      const v = o.crew[k];
+      if (k.length < 12 || k.indexOf("|") !== 10 || !okDate(k.slice(0, 10)) || !Array.isArray(v)) return;
+      const b = k.slice(11),
+        l = [...new Set(v.map((x) => crewName(x)).filter(Boolean))].slice(0, 3);
+      if (l.length && !n.intern.includes(b) && n.customers.concat(n.archived).some((c) => bs(c) === b)) n.crew[k] = l;
+    });
+  if (Array.isArray(o.mates)) n.mates = [...new Set(o.mates.map((x) => crewName(x)).filter(Boolean))].slice(0, 8);
   if (keepRun) {
     const r = o.running,
       q = o.resume;
@@ -2176,6 +2253,7 @@ let saveFail = false;
 // Schreibt S in den Browser-Speicher
 function save() {
   try {
+    sgGc();
     localStorage.setItem(KEY, JSON.stringify(S));
     saveFail = false;
   } catch (e) {
@@ -2577,6 +2655,8 @@ let mOpen = false,
   goC = false,
   goBk = false,
   goS = "", // Selektor eines Elements, zu dem nach dem Zeichnen gescrollt wird (Tag, Tag abschliessen)
+  bkMore = false, // «Weitere Wege» der Sicherung aufgeklappt (seit v68)
+  crewOpen = "", // Schlüssel «Tag|Kunde», bei dem die Namenauswahl offen ist (seit v68)
   helpOpen = "", // Schlüssel des aufgeklappten Hilfetexts («?»), immer nur einer (seit v67)
   cdOpen = false, // Karte «Tag abschliessen» in «Jetzt» offen (seit v67)
   kcq = "";
@@ -3038,16 +3118,20 @@ const daySel = (x, ww) => {
     .join("")}</select>`;
 };
 
+// Fällt ein neues Stichwort dieses Kunden auf einen unterschriebenen Tag? (Tag wie beim Hinzufügen: noteDay, sonst heute)
+const noteAddLocked = (c, w) => sgHas(noteDay(w, c).wd || today(), c);
+
 // Eine Zeile einer Stichwortliste (mit Kästchen bei Pendenzen, zum Ändern antippen)
 function noteLi(c, f, o) {
   const { w: ww, i, x } = o,
     at = `data-w="${esc(ww)}" data-c="${esc(c)}" data-i="${i}"`,
-    editing = en && en.w === ww && en.c === c && en.l === f && en.i === i;
+    lk = sgHas(nDay(x), c),
+    editing = !lk && en && en.w === ww && en.c === c && en.l === f && en.i === i;
   return `<div class="li">${f === "p" ? `<input type="checkbox" ${x.d ? "checked" : ""} data-f="ndone" ${at} aria-label="${x.d ? "wieder öffnen" : "erledigt"}">` : ""}${
     editing
       ? `<div class="add" style="flex:1;margin:0;flex-wrap:wrap"><textarea data-ni="1" id="nedit" rows="${Math.min(8, Math.ceil(x.t.length / 26) + 1)}" style="flex:1 1 100%;min-height:0" enterkeyhint="done">${esc(x.t)}</textarea>${daySel(x, ww)}<button class="sec" data-act="nsave" ${at} data-l="${f}">OK</button><button class="sec" data-act="ncancel">Abbr.</button></div>`
-      : `<span class="${x.d ? "dn" : ""}" style="cursor:pointer" data-act="nedit" ${at} data-l="${f}">${esc(x.t)} <small class="mut">${esc(noteTag(x, ww, c))}${x.d && x.ed ? " · erledigt " + esc(fd(x.ed)) : ""}</small></span>`
-  }${editing ? "" : `<button class="x" data-act="ndel" ${at} data-l="${f}" aria-label="Entfernen">×</button>`}</div>`;
+      : `<span class="${x.d ? "dn" : ""}"${lk ? "" : ` style="cursor:pointer" data-act="nedit" ${at} data-l="${f}"`}>${esc(x.t)} <small class="mut">${esc(noteTag(x, ww, c))}${x.d && x.ed ? " · erledigt " + esc(fd(x.ed)) : ""}</small></span>`
+  }${editing || lk ? "" : `<button class="x" data-act="ndel" ${at} data-l="${f}" aria-label="Entfernen">×</button>`}</div>`;
 }
 
 // Zeichnet eine Stichwortliste. all = offene Pendenzen früherer Wochen, bare = ohne Eingabezeile (für die Schnellnotiz).
@@ -3072,9 +3156,12 @@ function listHtml(c, w, f, title, all = false, bare = false) {
     it = it.filter((o) => !o.x.d);
   }
   if ((bare || all) && !it.length) return "";
+  // Unterschriebener Tag: nur zeigen, was erfasst wurde (seit v68). Ein neues Stichwort würde auf diesen Tag fallen.
+  const lockAdd = !bare && !all && noteAddLocked(c, w);
+  if (lockAdd && !it.length && !dn.length) return "";
   return (
     `<label${bare ? "" : ' class="lt"'}>${title}${f === "p" && all ? " (" + it.length + " offen)" : ""}</label>${it.map((o) => noteLi(c, f, o)).join("") || `<div class="mut">${f === "p" ? "Keine offenen." : "Keine Einträge."}</div>`}` +
-    (bare
+    (bare || lockAdd
       ? ""
       : `<div class="add"><input data-ni="1" placeholder="Diktieren oder tippen" enterkeyhint="done"><button class="sec" data-act="nadd" data-w="${esc(w)}" data-c="${esc(c)}" data-l="${f}">Hinzufügen</button></div>`) +
     (dn.length && !bare ? `<label class="lt">Erledigt (${dn.length})</label>${dn.map((o) => noteLi(c, f, o)).join("")}` : "")
@@ -3274,18 +3361,56 @@ function sgWhy(d, b) {
   return "";
 }
 
-// Zeilen für den Unterschreibschirm: genau das, was der Kunde bestätigt (gerundete Zeiten wie im Rapport)
-function sgSummary(d, b) {
-  DI = {};
-  const es = S.entries.filter((e) => e.d === d && e.c && baseOf(e.c) === b).sort(srt),
-    rows = es
+// Zeilen eines Tages für den Unterschreibschirm: genau das, was der Kunde bestätigt (gerundete Zeiten wie im Rapport)
+function sgDayRows(d, b) {
+  const es = S.entries.filter((e) => e.d === d && e.c && baseOf(e.c) === b).sort(srt);
+  return {
+    es,
+    rows: es
       .filter((e) => e.s !== e.e || +e.km > 0)
       .map(
         (e) =>
           `<div class="sgl"><span>${esc(rt(e) === "–" ? "" : rt(e))}</span><span>${esc(typeName(e))}${e.t === "F" && +e.km > 0 ? " · " + km(e.km) : ""}${dsc(e) ? " · " + esc(dsc(e)) : ""}</span><b>${absorbed(e) ? "" : fmt(hrs(e))}</b></div>`,
       )
-      .join("");
-  return `<div class="sgs1"><b>${esc(b)}</b> · ${esc(fd(d))}${d.slice(0, 4)}</div><div class="sgls">${rows}<div class="sgl tot"><span></span><span>Total</span><b>${fmt(sum(es))}${kmSum(es) ? " · " + km(kmSum(es)) : ""}</b></div></div>`;
+      .join(""),
+  };
+}
+// Tage als Text: «Di 08.12.–Do 10.12.» (aufeinanderfolgende zusammen), sonst «Mo 14.12., Mi 16.12.»
+function sgRange(ds) {
+  const runs = [];
+  ds.slice()
+    .sort()
+    .forEach((d) => {
+      const r = runs[runs.length - 1];
+      if (r && addDays(r[1], 1) === d) r[1] = d;
+      else runs.push([d, d]);
+    });
+  return runs.map((r) => (r[0] === r[1] ? fd(r[0]) : fd(r[0]) + "–" + fd(r[1]))).join(", ");
+}
+// Kurzer Grund, warum ein Tag nicht dabei ist (die lange Meldung gibt sgWhy)
+function sgWhyShort(d, b) {
+  const r = S.running;
+  if (r && r.d === d && r.c && baseOf(r.c) === b) return "läuft noch";
+  if (S.fs[d]) return "Fahrt ist verteilt";
+  return "nicht möglich";
+}
+// Der Unterschreibschirm zeigt alle Tage, die diese Unterschrift abdeckt. skip = [[Tag, Grund]] für Tage, die nicht dabei sind
+function sgSummaryWeek(ds, b, skip) {
+  DI = {};
+  const sk = skip && skip.length ? `<div class="mut sgh">Nicht dabei: ${skip.map((x) => esc(fd(x[0])) + " (" + esc(x[1]) + ")").join(", ")}</div>` : "";
+  if (ds.length === 1) {
+    const { es, rows } = sgDayRows(ds[0], b);
+    return `<div class="sgs1"><b>${esc(b)}</b> · ${esc(fd(ds[0]))}${ds[0].slice(0, 4)}</div><div class="sgls">${rows}<div class="sgl tot"><span></span><span>Total</span><b>${fmt(sum(es))}${kmSum(es) ? " · " + km(kmSum(es)) : ""}</b></div></div>${sk}`;
+  }
+  let all = [];
+  const bl = ds
+    .map((d) => {
+      const { es, rows } = sgDayRows(d, b);
+      all = all.concat(es);
+      return `<details class="sgd"><summary><span>${esc(fd(d))}</span><b>${fmt(sum(es))}${kmSum(es) ? " · " + km(kmSum(es)) : ""}</b></summary><div class="sgls">${rows}</div></details>`;
+    })
+    .join("");
+  return `<div class="sgs1"><b>${esc(b)}</b> · ${esc(sgRange(ds))}${ds[ds.length - 1].slice(0, 4)}</div>${bl}<div class="sgls"><div class="sgl tot"><span></span><span>Total ${ds.length} Tage</span><b>${fmt(sum(all))}${kmSum(all) ? " · " + km(kmSum(all)) : ""}</b></div></div>${sk}`;
 }
 
 // Strich vereinfachen (Douglas-Peucker, ohne Rekursion). Punkte: [x, y]
@@ -3359,9 +3484,9 @@ function sgOpen(c) {
   o.setAttribute("aria-modal", "true");
   o.setAttribute("aria-label", w ? "Meine Unterschrift" : "Rapport unterschreiben");
   o.innerHTML =
-    `<div class="sgw"><h2>${w ? "Meine Unterschrift" : "Rapport unterschreiben"}</h2>${w ? "" : sgSummary(c.d, c.b)}` +
+    `<div class="sgw"><h2>${w ? "Meine Unterschrift" : c.ds.length > 1 ? "Woche unterschreiben" : "Rapport unterschreiben"}</h2>${w ? "" : sgSummaryWeek(c.ds, c.b, c.skip)}` +
     `<div class="sgcw"><canvas aria-label="Unterschriftsfeld"></canvas><span class="sgx" aria-hidden="true">✕</span><span class="sgln" aria-hidden="true"></span></div>` +
-    `<div class="mut sgh">${w ? "Mit dem Finger zeichnen. Sie steht auf jedem unterschriebenen Rapport." : "Mit der Unterschrift bestätigt der Kunde Zeiten und Kilometer. Danach lässt sich dieser Tag nicht mehr ändern."}</div>` +
+    `<div class="mut sgh">${w ? "Mit dem Finger zeichnen. Sie steht auf jedem unterschriebenen Rapport." : c.ds.length > 1 ? "Mit der Unterschrift bestätigt der Kunde Zeiten und Kilometer aller Tage. Danach lassen sich diese Tage nicht mehr ändern." : "Mit der Unterschrift bestätigt der Kunde Zeiten und Kilometer. Danach lässt sich dieser Tag nicht mehr ändern."}</div>` +
     `<button class="pri" id="sg_ok" type="button" disabled>${w ? "Speichern" : "Unterschreiben"}</button><div class="sgbt"><button class="sec" id="sg_x" type="button">Abbrechen</button><button class="sec" id="sg_c" type="button" disabled>Löschen</button></div></div>`;
   document.body.appendChild(o);
   document.body.classList.add("sgopen");
@@ -3465,7 +3590,36 @@ function sgOpen(c) {
   });
 }
 
-// Unterschrift übernehmen. Der Kunde-Fall prüft alles nochmals, weil sich seit dem Öffnen etwas geändert haben kann
+// Zeichnung eines Tages (eigene alte oder aus dem Pool) und Nummer für eine neue Zeichnung
+const sigOf = (v) => (v && (v.sig || (v.p && S.sgp[v.p]))) || [];
+function sgPid() {
+  let i = 0,
+    id;
+  do id = "g" + Date.now().toString(36) + (i++ ? i.toString(36) : "");
+  while (S.sgp[id]);
+  return id;
+}
+// Zeichnungen, auf die kein Tag mehr verweist, werden beim Speichern entfernt
+function sgGc() {
+  const u = Object.create(null);
+  Object.keys(S.sg).forEach((k) => {
+    if (S.sg[k].p) u[S.sg[k].p] = 1;
+  });
+  Object.keys(S.sgp).forEach((id) => {
+    if (!u[id]) delete S.sgp[id];
+  });
+}
+// Alle Tage, die zu derselben Unterschrift gehören wie der Tag k (eigene alte Einträge: nur dieser Tag)
+function sgGroupKeys(k) {
+  const v = S.sg[k];
+  if (!v) return [];
+  return Object.keys(S.sg)
+    .filter((x) => x.slice(11) === k.slice(11) && (v.p ? S.sg[x].p === v.p && S.sg[x].t === v.t : x === k))
+    .sort();
+}
+
+// Unterschrift übernehmen. Der Kunde-Fall prüft alles nochmals, weil sich seit dem Öffnen etwas geändert haben kann.
+// Eine Zeichnung gilt für alle Tage, die der Schirm gezeigt hat (je Tag ein Eintrag mit gleicher Zeit, damit Sperre und Rundung wie bisher greifen)
 function sgDone(enc) {
   const c = sgCtx;
   if (!c) return;
@@ -3476,50 +3630,150 @@ function sgDone(enc) {
     render();
     return;
   }
-  const why = sgWhy(c.d, c.b);
-  if (why) {
-    sgClose();
-    alert(why);
-    return;
+  for (const d of c.ds) {
+    const why = sgWhy(d, c.b);
+    if (why) {
+      sgClose();
+      alert(why);
+      return;
+    }
   }
   undoClear();
-  const es = S.entries.filter((e) => e.d === c.d && e.c && baseOf(e.c) === c.b),
-    r = Object.create(null);
   incRun = false;
+  const t = ymd(new Date()) + "T" + nowHM(),
+    id = sgPid(),
+    recs = c.ds.map((d) => {
+      DI = {};
+      const es = S.entries.filter((e) => e.d === d && e.c && baseOf(e.c) === c.b),
+        r = Object.create(null),
+        dc = dayCalc(d);
+      es.forEach((e) => {
+        if (dc[e.id]) r[e.id] = [dc[e.id][0], dc[e.id][1]];
+      });
+      return [sgKey(d, c.b), { t, r, h: sum(es), k: kmSum(es), x: sgHash(es), p: id }];
+    });
   DI = {};
-  const dc = dayCalc(c.d);
-  es.forEach((e) => {
-    if (dc[e.id]) r[e.id] = [dc[e.id][0], dc[e.id][1]];
-  });
-  const rec = { t: ymd(new Date()) + "T" + nowHM(), sig: enc, r, h: sum(es), k: kmSum(es), x: sgHash(es) };
-  DI = {};
-  S.sg[sgKey(c.d, c.b)] = rec;
+  S.sgp[id] = enc;
+  recs.forEach((x) => (S.sg[x[0]] = x[1]));
   // Nach dem Unterschreiben von heute ist der Kunde fertig: nicht mehr vorgewählt
-  if (c.d === today() && S.sel && baseOf(S.sel) === c.b) S.sel = "";
+  if (c.ds.includes(today()) && S.sel && baseOf(S.sel) === c.b) S.sel = "";
   sgClose();
   save();
   render();
 }
 
-// Der Teil «Unterschrift» im Kunden (Tab «Kunden»): ein Zeile pro Tag der Woche mit Einträgen
+// Tage der gezeigten Woche mit Einträgen bei diesem Kunden
+function sgDays(g) {
+  const e6 = addDays(wk, 6);
+  return [...new Set(S.entries.filter((e) => e.d >= wk && e.d <= e6 && e.c && baseOf(e.c) === g).map((e) => e.d))].sort();
+}
+// Offene Tage (lassen sich jetzt unterschreiben) und Tage, die nicht gehen, mit kurzem Grund
+function sgOpenDays(g) {
+  const open = [],
+    skip = [];
+  sgDays(g).forEach((d) => {
+    if (S.sg[d + "|" + g]) return;
+    if (sgWhy(d, g)) skip.push([d, sgWhyShort(d, g)]);
+    else open.push(d);
+  });
+  return { open, skip };
+}
+
+// Der Teil «Unterschrift» im Kunden (Tab «Kunden»): schon unterschriebene Tage (eine Zeile je Unterschrift), offene Tage und ein Knopf
 function sgRows(g, ge) {
+  if (isInt(g)) return "";
+  const days = sgDays(g);
+  if (!days.length) return "";
+  const { open, skip } = sgOpenDays(g),
+    seen = Object.create(null),
+    hrsOf = (d) => {
+      const h = ge.filter((e) => e.d === d);
+      return fmt(sum(h)) + (kmSum(h) ? " · " + km(kmSum(h)) : "");
+    },
+    sgl = [];
+  days.forEach((d) => {
+    const k = d + "|" + g;
+    if (!S.sg[k] || seen[k]) return;
+    const ks = sgGroupKeys(k),
+      v = S.sg[k],
+      drift = ks.some((x) => {
+        const w = S.sg[x],
+          es = S.entries.filter((e) => e.d === x.slice(0, 10) && e.c && baseOf(e.c) === g);
+        return (w.x && sgHash(es) !== w.x) || Math.abs(sum(es) - w.h) > 1e-6 || Math.abs(kmSum(es) - w.k) > 1e-6;
+      });
+    ks.forEach((x) => (seen[x] = 1));
+    sgl.push(
+      `<div class="sgr"><span class="sgt">✓ ${esc(sgRange(ks.map((x) => x.slice(0, 10))))} · unterschrieben ${esc(v.t.slice(11))}${drift ? '<small class="bad">⚠ nach der Unterschrift geändert</small>' : ""}</span><button class="sec sb" data-act="sgun" data-d="${d}" data-c="${esc(g)}">Aufheben</button></div>`,
+    );
+  });
+  open.forEach((d) => sgl.push(`<div class="sgr"><span class="sgt">${esc(fd(d))} · ${hrsOf(d)} · nicht unterschrieben</span></div>`));
+  skip.forEach((x) => sgl.push(`<div class="sgr"><span class="sgt">${esc(fd(x[0]))} · <span class="bad">${esc(x[1])}</span></span></div>`));
+  const signed = days.length - open.length - skip.length > 0;
+  return (
+    `<label class="lt">Unterschrift ${hq("sign")}</label>${ht("sign")}` +
+    sgl.join("") +
+    (open.length ? `<button class="pri" style="width:100%;margin:6px 0" data-act="sgweek" data-c="${esc(g)}">${signed ? (open.length > 1 ? "Offene Tage unterschreiben" : "Offenen Tag unterschreiben") : open.length > 1 ? "Woche unterschreiben" : "Unterschreiben"}</button>` : "")
+  );
+}
+// Weitere Arbeiter (seit v68). Name säubern: nur Text, Steuerzeichen weg, höchstens 20 Zeichen. (Funktion, damit sie beim Laden schon da ist)
+function crewName(t) {
+  return typeof t === "string" ? t.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 20) : "";
+}
+const crewOf = (d, c) => {
+  const v = c ? S.crew[sgKey(d, c)] : null;
+  return Array.isArray(v) ? v : [];
+};
+// Zeile «Mit: Ueli ×  [+]» für einen Kunden an einem Tag. Nach der Unterschrift nur noch Anzeige.
+function crewHtml(d, c, lab) {
+  if (!c || isInt(c)) return "";
+  const k = sgKey(d, c),
+    cr = crewOf(d, c),
+    lk = sgHas(d, c);
+  if (lk && !cr.length) return "";
+  const op = !lk && crewOpen === k,
+    ek = esc(k),
+    chips = cr
+      .map((n) => `<span class="cx">${esc(n)}${lk ? "" : `<button class="x" data-act="crewtog" data-k="${ek}" data-n="${esc(n)}" aria-label="${esc(n)} entfernen">×</button>`}</span>`)
+      .join("");
+  return (
+    `<div class="crew"><span class="mut">${esc(lab)}</span>${chips}${lk ? "" : `<button class="sec sb" data-act="crewopen" data-k="${ek}" aria-expanded="${op}" aria-label="Kollegen wählen">${op ? "×" : "+"}</button>`}</div>` +
+    (op
+      ? `<div class="add" style="flex-wrap:wrap;margin-top:0">${S.mates
+          .filter((n) => !cr.includes(n))
+          .map((n) => `<button class="chip" data-act="crewtog" data-k="${ek}" data-n="${esc(n)}">${esc(n)}</button>`)
+          .join("")}${cr.length < 3 ? `<input id="crewin" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="Neuer Name" style="flex:1 1 120px"><button class="sec" data-act="crewadd" data-k="${ek}">OK</button>` : '<span class="mut">Mehr als drei gehen nicht.</span>'}</div>`
+      : "")
+  );
+}
+// Tab «Kunden»: eine Zeile je Arbeitstag mit Einträgen
+function crewRows(g) {
   if (isInt(g)) return "";
   const e6 = addDays(wk, 6),
     days = [...new Set(S.entries.filter((e) => e.d >= wk && e.d <= e6 && e.c && baseOf(e.c) === g).map((e) => e.d))].sort();
   if (!days.length) return "";
-  return (
-    `<label class="lt">Unterschrift ${hq("sign")}</label>${ht("sign")}` +
-    days
-      .map((d) => {
-        const v = S.sg[d + "|" + g],
-          es = S.entries.filter((e) => e.d === d && e.c && baseOf(e.c) === g),
-          h = ge.filter((e) => e.d === d),
-          drift = v && ((v.x && sgHash(es) !== v.x) || Math.abs(sum(es) - v.h) > 1e-6 || Math.abs(kmSum(es) - v.k) > 1e-6);
-        return `<div class="sgr"><span class="sgt">${v ? "✓ " : ""}${esc(fd(d))} · ${v ? "unterschrieben " + esc(v.t.slice(11)) : fmt(sum(h)) + (kmSum(h) ? " · " + km(kmSum(h)) : "")}${drift ? '<small class="bad">⚠ nach der Unterschrift geändert</small>' : ""}</span><button class="sec sb" data-act="${v ? "sgun" : "sgask"}" data-d="${d}" data-c="${esc(g)}">${v ? "Aufheben" : "Unterschreiben"}</button></div>`;
-      })
-      .join("")
-  );
+  return `<label class="lt">Mit Kollegen ${hq("crew")}</label>${ht("crew")}` + days.map((d) => crewHtml(d, g, fd(d) + ":")).join("");
 }
+// Wird ein Kunde umbenannt oder gelöscht, ziehen die Namen mit (nur wenn der alte Kundenname nirgends mehr vorkommt)
+function crewMove(x, y) {
+  if (S.customers.concat(S.archived).some((c) => baseOf(c) === x)) return;
+  Object.keys(S.crew).forEach((k) => {
+    if (k.slice(11) !== x) return;
+    const l = y ? [...new Set((S.crew[k.slice(0, 11) + y] || []).concat(S.crew[k]))].slice(0, 3) : [];
+    delete S.crew[k];
+    if (l.length) S.crew[k.slice(0, 11) + y] = l;
+  });
+}
+// «Mit: …» im Rapport als Text
+function crewLine(k, l) {
+  const b = baseOf(k);
+  if (isInt(k)) return "";
+  const all = [...new Set(l.map((e) => e.d))].sort(),
+    ds = all.filter((d) => crewOf(d, b).length);
+  if (!ds.length) return "";
+  const same = ds.length === all.length && ds.every((d) => crewOf(d, b).join("|") === crewOf(ds[0], b).join("|"));
+  return "\nMit: " + (same ? crewOf(ds[0], b).join(", ") : ds.map((d) => fd(d) + " " + crewOf(d, b).join(", ")).join("; "));
+}
+
 // Meine Unterschrift (Tab ⚙)
 const wsigBox = () =>
   S.wsig.length
@@ -3558,6 +3812,7 @@ function renameCustomer(a, b) {
     S.addr[b] = S.addr[b] || S.addr[a];
     delete S.addr[a];
   }
+  if (baseOf(a) !== baseOf(b)) crewMove(baseOf(a), baseOf(b));
   if (S.sel === a) S.sel = b;
   if (S.running && S.running.c === a) S.running.c = b;
   if (S.resume && S.resume.c === a) S.resume.c = b;
@@ -3885,7 +4140,7 @@ const HELP = {
   kunden:
     "Antippen öffnet den Kunden: Stichworte, Adresse, Rückfahrt und Rapport als PDF. Kunden ohne Eintrag in dieser Woche findest du über die Suche.",
   rap: "Die Kundenrapporte (mit Logo und Unterschriftszeilen) gehen ans Büro. Einen einzelnen Kunden druckst du in der Liste oben. Die Wochenübersicht ist nur für dich: Tab «Woche».",
-  bk: "Alle Daten liegen nur auf diesem Handy. Eine Sicherung enthält Kunden, Zeiten, Stichworte und Einstellungen. Bewahre sie ausserhalb des Handys auf, zum Beispiel per «Teilen» an dich selbst.",
+  bk: "Alle Daten liegen nur auf diesem Handy. Eine Sicherung enthält Kunden, Zeiten, Stichworte und Einstellungen. Bewahre sie ausserhalb des Handys auf, zum Beispiel per «Teilen» an dich selbst. Unterschriften sind auch darin.",
   inst: "Als App startet Rapport ohne Adressleiste, auch ohne Empfang, und der Speicher bleibt dauerhaft erhalten.",
   intern:
     "Eigene Firma, nicht verrechenbar. Bekommt einen Beschrieb pro Eintrag, ein eigenes Total «Intern» und steht bei der Kundenwahl zuvorderst.",
@@ -3894,7 +4149,8 @@ const HELP = {
     "Die Anzeige ist eine Schätzung. Die wirkliche Grenze hängt vom Browser ab. Alte Jahre lassen sich hier löschen, sobald es welche gibt.",
   diag: "Bei einem Problem diesen Text kopieren und mitschicken. Er enthält keine Namen und keine Zeiten.",
   sign:
-    "Der Kunde unterschreibt mit dem Finger auf dem Handy. Danach ist sein Rapport für diesen Tag fest: nichts lässt sich mehr ändern, bis du die Unterschrift aufhebst. Sie steht im PDF und in der Sicherung.",
+    "Der Kunde unterschreibt einmal mit dem Finger, für alle offenen Tage der Woche. Danach sind diese Tage fest, bis du die Unterschrift aufhebst. Sie steht im PDF und in der Sicherung.",
+  crew: "Wenn ihr zu zweit unterwegs seid: «+» antippen und den Namen wählen. Der Rapport nennt dann alle Namen. Deine Stunden bleiben einfach.",
   close:
     "Die Liste zeigt, was am Tag noch zu prüfen ist. Jeder Punkt hat einen Knopf, der direkt dorthin führt. Nichts davon ist Pflicht.",
 };
@@ -4124,6 +4380,7 @@ function viewEntry() {
   if (S.customers.length || S.archived.length)
     h += `<label>Kunde suchen</label><input id="csearch" type="search" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Name oder Ort eintippen …"><div id="cres" class="chips" style="margin-top:8px">${others.includes(S.sel) ? chip(S.sel) : ""}</div>`;
   if (!S.customers.length) h += '<span class="mut">Noch kein Kunde.</span>';
+  if (S.sel) h += crewHtml(today(), S.sel, "Mit:");
   const nco = ncOpen,
     ncp = ncPre;
   ncOpen = false;
@@ -4241,16 +4498,21 @@ function expText0(c) {
   const { end, by } = weekData(),
     cs = c === "*" ? Object.keys(by).sort() : [c];
   return cs
-    .filter((k) => by[k])
+    .filter((k) => by[k] && by[k].some((e) => pdfIn(e.d)))
     .map((k) => {
-      const l = by[k],
-        n = getN(wk, k),
-        pf = pendFor(k, wk, false),
+      // Mit gewählten Tagen (pdfDays) gelten dieselben Regeln wie im PDF (seit v68)
+      const l = by[k].filter((e) => pdfIn(e.d)),
+        n0 = getN(wk, k),
+        n = { ...n0, a: n0.a.filter((x) => pdfNote(x, wk)), m: n0.m.filter((x) => pdfNote(x, wk)) },
+        pf = pendFor(k, wk, pdfDays.length > 0),
         pn = pf.filter((x) => !x.from),
         pc = pf.filter((x) => x.from),
         md = multiDay(l, [n.a, n.m, pn]);
       return (
-        `${k === "Interne Arbeit" ? "Interne Arbeit" : "Kunde: " + k}\nKW ${kw(wk)} (${fd(wk)}–${fd(end)}${end.slice(0, 4)})\n` +
+        `${k === "Interne Arbeit" ? "Interne Arbeit" : "Kunde: " + k}\nKW ${kw(wk)} (${fd(wk)}–${fd(end)}${end.slice(0, 4)})` +
+        (pdfDays.length ? "\nNachlieferung für " + pdfDays.map(fd).join(", ") : "") +
+        crewLine(k, l) +
+        "\n" +
         l
           .map(
             (e) =>
@@ -4288,7 +4550,7 @@ function weekIssues(es) {
 
 // Karte «Rapporte» im Tab «Kunden»: die Kundenrapporte (fürs Büro) und der Rapport als Text, für alle Kunden der Woche
 function rapCard() {
-  return `<div class="card" id="rap"><h2>Rapporte aller Kunden ${hq("rap")}</h2>${ht("rap")}<div class="pdfbtns"><button class="pri" data-act="pdfa">${pdfDays.length ? "Nachlieferung Kundenrapporte" : "Kundenrapporte als PDF"}</button><div class="add"><button class="sec" data-act="exp" data-c="*">Rapport als Text</button></div></div>${dayPick()}${S.running ? '<div class="mut" style="font-size:.8rem;margin-top:6px">Laufendes zählt erst nach «Stopp».</div>' : ""}${S.worker ? "" : '<div class="mut" style="margin-top:6px">Name des Arbeiters fehlt (unter ⚙ eintragen).</div>'}</div>`;
+  return `<div class="card" id="rap"><h2>Rapporte aller Kunden ${hq("rap")}</h2>${ht("rap")}<div class="pdfbtns"><button class="pri" data-act="pdfa">${pdfDays.length ? "Nachlieferung Kundenrapporte" : "Kundenrapporte als PDF"}</button><div class="add"><button class="sec" data-act="exp" data-c="*">${pdfDays.length ? "Text der gewählten Tage" : "Rapport als Text"}</button></div></div>${dayPick()}${S.running ? '<div class="mut" style="font-size:.8rem;margin-top:6px">Laufendes zählt erst nach «Stopp».</div>' : ""}${S.worker ? "" : '<div class="mut" style="margin-top:6px">Name des Arbeiters fehlt (unter ⚙ eintragen).</div>'}</div>`;
 }
 
 // Karte «Wochenübersicht» im Tab «Woche»: das PDF für dich, alle Tage und Kunden der Woche
@@ -4354,6 +4616,7 @@ function custBody(g, ge) {
       })
       .join("") +
     (!isInt(g) && S.running && S.running.c && baseOf(S.running.c) === g ? backForm(g) : "") +
+    crewRows(g) +
     sgRows(g, ge) +
     `<button class="sec" style="width:100%;margin:14px 0 6px" data-act="pdfk" data-c="${esc(g)}">Wochenrapport ${esc(g)} als PDF</button>`
   );
@@ -4441,13 +4704,13 @@ function dayPick() {
   if (!ds.size) return "";
   const on = pdfDays.length > 0;
   return (
-    `<div class="pd"><button class="sec pdt" data-act="pdtoggle" aria-expanded="${pdOpen}">Nur bestimmte Tage (Nachlieferung)${on ? ": " + pdfDays.map(fd).join(", ") : ""} ${pdOpen ? "▴" : "▾"}</button>` +
+    `<div class="pd"><button class="sec pdt" data-act="pdtoggle" aria-expanded="${pdOpen}">Nur bestimmte Tage${on ? ": " + pdfDays.map(fd).join(", ") : ""} ${pdOpen ? "▴" : "▾"}</button>` +
     (pdOpen
       ? `<div class="chips" style="margin-top:8px">${[...ds]
           .sort()
           .map((d) => `<button class="chip${pdfDays.includes(d) ? " on" : ""}" data-act="pdfday" data-d="${d}" aria-pressed="${pdfDays.includes(d)}">${fd(d)}</button>`)
           .join("")}</div>` +
-        `<div class="mut" style="font-size:.8rem;margin-top:6px">Neue Tage antippen, dann «Nachlieferung Kundenrapporte». ${hq("nach")}</div>${ht("nach")}`
+        `<div class="mut" style="font-size:.8rem;margin-top:6px">Tage antippen, dann «Nachlieferung Kundenrapporte» oder «Text der gewählten Tage». ${hq("nach")}</div>${ht("nach")}`
       : "") +
     `</div>`
   );
@@ -4613,9 +4876,9 @@ function kvBlock() {
 // Baut den Tab ⚙ (Einstellungen): Sicherung zuerst, dann Einstellungen
 function viewSettings() {
   return (
-    `<div class="card" id="bkc"><h2>Datensicherung ${hq("bk")}</h2>${ht("bk")}${(() => { const st = bkState(); return `<div style="margin-bottom:6px;${st.warn ? "font-weight:700;color:var(--bad)" : "color:var(--mut)"}">${esc(bkText())}</div>`; })()}<div class="add" style="flex-wrap:wrap;margin-top:0">${canShareFile() ? '<button class="pri" data-act="bshare">Sicherung teilen</button>' : ""}<button class="sec" data-act="bfile">Sicherung als Datei</button><button class="sec" data-act="backup">Sicherung als Text</button></div><label style="margin-top:14px">Wiederherstellen</label><div class="add" style="margin-top:4px"><label class="fbtn">Sicherung aus Datei<input type="file" data-f="bload" accept=".json,.txt,application/json,text/plain" class="vh" aria-label="Sicherung laden"></label></div><div class="mut" style="font-size:.8rem;margin-top:6px">Oder den Sicherungstext hier einfügen:</div><textarea id="backuptext" style="margin-top:6px" placeholder="Sicherungstext"></textarea><button class="sec" style="margin-top:6px" data-act="restore">Sicherung einlesen</button></div>` +
+    `<div class="card" id="bkc"><h2>Datensicherung ${hq("bk")}</h2>${ht("bk")}${(() => { const st = bkState(); return `<div style="margin-bottom:6px;${st.warn ? "font-weight:700;color:var(--bad)" : "color:var(--mut)"}">${esc(bkText())}</div>`; })()}<div class="add" style="flex-wrap:wrap;margin-top:0">${canShareFile() ? '<button class="pri" data-act="bshare">Sicherung teilen</button>' : '<button class="pri" data-act="bfile">Sicherung als Datei</button>'}<button class="sec" data-act="bmore" aria-expanded="${bkMore}">Weitere Wege ${bkMore ? "▴" : "▾"}</button></div>${bkMore ? `<div class="add" style="flex-wrap:wrap;margin-top:6px">${canShareFile() ? '<button class="sec" data-act="bfile">Sicherung als Datei</button>' : ""}<button class="sec" data-act="backup">Sicherung als Text</button></div>` : ""}<label style="margin-top:14px">Wiederherstellen</label><div class="add" style="margin-top:4px"><label class="fbtn">Sicherung aus Datei<input type="file" data-f="bload" accept=".json,.txt,application/json,text/plain" class="vh" aria-label="Sicherung laden"></label></div><div class="mut" style="font-size:.8rem;margin-top:6px">Oder den Sicherungstext hier einfügen:</div><textarea id="backuptext" style="margin-top:6px" placeholder="Sicherungstext"></textarea><button class="sec" style="margin-top:6px" data-act="restore">Sicherung einlesen</button></div>` +
 installCard() +
-    `<div class="card"><h2>Einstellungen</h2><label>Arbeiter (erscheint auf dem Rapport)</label><input data-f="worker" autocapitalize="words" autocomplete="off" value="${esc(S.worker || "")}" placeholder="Name oder Kürzel"><label style="margin-top:14px">Meine Unterschrift ${hq("sign")}</label>${ht("sign")}${wsigBox()}<label style="margin-top:14px">Interne Arbeit (eigene Firma, nicht verrechenbar) ${hq("intern")}</label>${ht("intern")}${S.intern.map((x) => `<span class="cx">${esc(x)}<button class="x" data-act="intdel" data-c="${esc(x)}" aria-label="Entfernen">×</button></span>`).join("") || '<div class="mut">Noch nichts markiert.</div>'}<input data-f="intadd" list="dli" autocomplete="off" autocapitalize="words" placeholder="Name eingeben oder wählen …" style="margin-top:6px"><datalist id="dli">${[
+    `<div class="card"><h2>Einstellungen</h2><label>Arbeiter (erscheint auf dem Rapport)</label><input data-f="worker" autocapitalize="words" autocomplete="off" value="${esc(S.worker || "")}" placeholder="Name oder Kürzel"><label style="margin-top:14px">Kollegen (Vorschläge bei «Mit:»)</label>${S.mates.map((x) => `<span class="cx">${esc(x)}<button class="x" data-act="matedel" data-n="${esc(x)}" aria-label="${esc(x)} entfernen">×</button></span>`).join("") || '<div class="mut">Noch keine.</div>'}<label style="margin-top:14px">Meine Unterschrift ${hq("sign")}</label>${ht("sign")}${wsigBox()}<label style="margin-top:14px">Interne Arbeit (eigene Firma, nicht verrechenbar) ${hq("intern")}</label>${ht("intern")}${S.intern.map((x) => `<span class="cx">${esc(x)}<button class="x" data-act="intdel" data-c="${esc(x)}" aria-label="Entfernen">×</button></span>`).join("") || '<div class="mut">Noch nichts markiert.</div>'}<input data-f="intadd" list="dli" autocomplete="off" autocapitalize="words" placeholder="Name eingeben oder wählen …" style="margin-top:6px"><datalist id="dli">${[
       ...new Set(S.customers.map(baseOf)),
     ]
       .filter((x) => !isInt(x))
@@ -4723,6 +4986,9 @@ function sheet(b, w, single) {
     .map(loc)
     .filter(Boolean);
   const ttl = "Wochenrapport KW " + kw(w) + (pdfDays.length ? " (Nachlieferung)" : "");
+  const cdays = [...new Set(all.map((e) => e.d))].filter((x) => b && !isInt(b) && crewOf(x, b).length),
+    cn = [...new Set(cdays.reduce((a, x) => a.concat(crewOf(x, b)), []))].filter((x) => !nm.includes(x)),
+    cw = (x) => (b && !isInt(b) && crewOf(x, b).length ? `<div class="cw">mit ${esc(crewOf(x, b).join(", "))}</div>` : "");
   let hd = `<div>${pdfDays.length ? "Nachlieferung für " + pdfDays.map(fd).join(", ") : fd(w) + "–" + fd(e6)}${e6.slice(0, 4)}</div><div class="ap">Arbeitsplatz: ${b ? esc(b) + (isInt(b) ? " (intern)" : "") : "Interne Arbeit"}</div>`;
   if (orte.length) hd += `<div>${orte.length > 1 ? "Orte" : "Ort"}: ${esc(orte.join(", "))}</div>`;
   locs
@@ -4730,7 +4996,7 @@ function sheet(b, w, single) {
     .forEach((c) => {
       hd += `<div>Adresse${ml && loc(c) ? " " + esc(loc(c)) : ""}: ${esc(S.addr[c])}</div>`;
     });
-  if (nm.length) hd += `<div>Name des Arbeiters: <b>${esc(nm.join(", "))}</b></div>`;
+  if (nm.length) hd += `<div>Name des Arbeiters: <b>${esc(nm.concat(cn).join(", "))}</b></div>`;
   const nb = 1 + (ml ? 1 : 0) + (multi ? 1 : 0);
   const days = Object.keys(d).sort(),
     tot = (lab, es, cls) =>
@@ -4740,7 +5006,7 @@ function sheet(b, w, single) {
       d[x]
         .map(
           (e, i) =>
-            `<tr class="${i ? "" : "d1"}">${i ? "" : `<td rowspan="${d[x].length}">${fd(x)}</td>`}${ml ? "<td>" + esc(loc(e.c)) + "</td>" : ""}<td>${prLabel(e)}</td>${multi ? "<td>" + esc(e.ar || S.worker || "") + "</td>" : ""}${hk ? '<td class="n">' + prKm(e) + "</td>" : ""}<td class="z">${prTime(e)}</td><td class="n">${prHrs(e)}</td></tr>`,
+            `<tr class="${i ? "" : "d1"}">${i ? "" : `<td rowspan="${d[x].length}">${fd(x)}${cw(x)}</td>`}${ml ? "<td>" + esc(loc(e.c)) + "</td>" : ""}<td>${prLabel(e)}</td>${multi ? "<td>" + esc(e.ar || S.worker || "") + "</td>" : ""}${hk ? '<td class="n">' + prKm(e) + "</td>" : ""}<td class="z">${prTime(e)}</td><td class="n">${prHrs(e)}</td></tr>`,
         )
         .join("") + (days.length > 1 ? tot("Tagestotal " + fd(x), d[x], "dt") : ""),
     )
@@ -4754,12 +5020,23 @@ function sheet(b, w, single) {
     sg = sgc && !allS,
     // Unterschriebene Tage: Datum, Zeichnung des Kunden und des Arbeiters (Block im Text, nicht in der festen Fusszeile)
     sgb = sgd.length
-      ? `<div class="sgs">${sgd
-          .map((x) => {
-            const v = S.sg[x + "|" + b];
-            return `<div class="sgrow"><div><div class="sgc">${esc(sgTime(v.t))}</div><div class="sgn1">Datum, Zeit</div></div><div><div class="sgc">${sigSvg(v.sig, "sgsv")}</div><div class="sgn1">Unterschrift Kunde</div></div><div><div class="sgc">${sigSvg(S.wsig, "sgsv")}</div><div class="sgn1">Unterschrift ${esc(nm[0] || S.worker || "Arbeiter")}</div></div></div>`;
-          })
-          .join("")}</div>`
+      ? `<div class="sgs">${(() => {
+          // Tage mit derselben Zeichnung und Zeit sind eine Unterschrift (eine Zeile, die Tage stehen darüber)
+          const gs = [];
+          sgd.forEach((x) => {
+            const v = S.sg[x + "|" + b],
+              id = v.p ? v.p + "|" + v.t : "i" + x;
+            let g = gs.find((q) => q.id === id);
+            if (!g) gs.push((g = { id, v, ds: [] }));
+            g.ds.push(x);
+          });
+          return gs
+            .map(
+              (g) =>
+                `<div class="sgfor">Unterschrift für ${esc(sgRange(g.ds))}${g.ds[g.ds.length - 1].slice(0, 4)}</div><div class="sgrow"><div><div class="sgc">${esc(sgTime(g.v.t))}</div><div class="sgn1">Datum, Zeit</div></div><div><div class="sgc">${sigSvg(sigOf(g.v), "sgsv")}</div><div class="sgn1">Unterschrift Kunde</div></div><div><div class="sgc">${sigSvg(S.wsig, "sgsv")}</div><div class="sgn1">Unterschrift ${esc(nm[0] || S.worker || "Arbeiter")}</div></div></div>`,
+            )
+            .join("");
+        })()}</div>`
       : "",
     sig = sg
       ? `<div class="ft"><div class="sig"><div>Ort, Datum</div><div>Unterschrift Kunde</div><div>Unterschrift ${esc(nm[0] || S.worker || "Arbeiter")}</div></div></div>`
@@ -5172,6 +5449,7 @@ document.addEventListener("click", (ev) => {
     if (i < 0) pdfDays = pdfDays.concat(d).sort();
     else pdfDays = pdfDays.filter((x) => x !== d);
     pdOpen = true;
+    exp = "";
   } else if (a === "help") {
     // «?»: Hilfetext auf- oder zuklappen (nur bekannte Schlüssel)
     const k = b.dataset.k;
@@ -5196,25 +5474,34 @@ document.addEventListener("click", (ev) => {
       mlast = "";
       goM = true;
     }
-  } else if (a === "sgask") {
-    // Unterschreiben: Tag und Kunde kommen aus dem Knopf, geprüft wird nochmals (Eintragen erst nach dem Unterschreiben)
-    const d = b.dataset.d,
-      c = b.dataset.c,
-      why = sgWhy(d, c);
-    if (why) alert(why);
-    else sgOpen({ k: "c", d, b: c });
+  } else if (a === "sgweek") {
+    // Unterschreiben: alle offenen Tage dieses Kunden in der gezeigten Woche; geprüft wird nochmals (Eintragen erst nach dem Unterschreiben)
+    const g = b.dataset.c,
+      { open, skip } = sgOpenDays(g);
+    if (!open.length) alert(skip.length ? sgWhy(skip[0][0], g) : "Es gibt nichts zu unterschreiben.");
+    else sgOpen({ k: "c", b: g, ds: open, skip });
     return;
   } else if (a === "sgun") {
     const k = sgKey(b.dataset.d, b.dataset.c),
       v = S.sg[k];
     if (!v || !okDate(b.dataset.d)) return;
-    if (!confirm("Unterschrift von " + b.dataset.c + " für " + fd(b.dataset.d) + " aufheben? Der Rapport lässt sich danach wieder ändern.")) return;
-    delete S.sg[k];
+    const ks = sgGroupKeys(k),
+      txt = sgRange(ks.map((x) => x.slice(0, 10)));
+    if (!confirm("Unterschrift von " + b.dataset.c + " für " + txt + " aufheben? Die Rapporte dieser Tage lassen sich danach wieder ändern.")) return;
+    const old = ks.map((x) => [x, S.sg[x], S.sg[x].p ? S.sgp[S.sg[x].p] : null]);
+    ks.forEach((x) => delete S.sg[x]);
     setUndo("Unterschrift aufgehoben", () => {
-      // Wurde der Rapport nach dem Aufheben geändert, stimmt die Unterschrift nicht mehr: nicht wiederherstellen
-      const es = S.entries.filter((e) => e.d === k.slice(0, 10) && e.c && baseOf(e.c) === k.slice(11));
-      if (!es.length || (v.x && sgHash(es) !== v.x)) alert("Der Rapport wurde inzwischen geändert. Die Unterschrift lässt sich nicht wiederherstellen.");
-      else S.sg[k] = v;
+      // Wurde ein Rapport nach dem Aufheben geändert, stimmt die Unterschrift nicht mehr: nicht wiederherstellen
+      const bad = old.some((o) => {
+        const es = S.entries.filter((e) => e.d === o[0].slice(0, 10) && e.c && baseOf(e.c) === o[0].slice(11));
+        return !es.length || (o[1].x && sgHash(es) !== o[1].x);
+      });
+      if (bad) alert("Der Rapport wurde inzwischen geändert. Die Unterschrift lässt sich nicht wiederherstellen.");
+      else
+        old.forEach((o) => {
+          if (o[2]) S.sgp[o[1].p] = o[2];
+          S.sg[o[0]] = o[1];
+        });
     });
   } else if (a === "wsign") {
     sgOpen({ k: "w" });
@@ -5232,12 +5519,40 @@ document.addEventListener("click", (ev) => {
   } else if (a === "bshare") {
     shareBackup();
     return;
+  } else if (a === "bmore") {
+    bkMore = !bkMore;
+  } else if (a === "crewopen") {
+    crewOpen = crewOpen === b.dataset.k ? "" : b.dataset.k;
+  } else if (a === "crewtog" || a === "crewadd") {
+    const k = String(b.dataset.k || ""),
+      bb = k.slice(11),
+      nm = crewName(a === "crewadd" ? ($("#crewin") || {}).value : b.dataset.n);
+    if (!/^\d{4}-\d{2}-\d{2}\|/.test(k) || !okDate(k.slice(0, 10)) || !S.customers.concat(S.archived).some((c) => baseOf(c) === bb) || isInt(bb)) return;
+    if (S.sg[k]) alert(SGMSG);
+    else if (nm && nm.toLowerCase() !== String(S.worker || "").trim().toLowerCase()) {
+      const cr = (Array.isArray(S.crew[k]) ? S.crew[k] : []).slice(),
+        i = cr.indexOf(nm);
+      if (i >= 0) cr.splice(i, 1);
+      else if (cr.length >= 3) alert("Mehr als drei Kollegen gehen nicht.");
+      else {
+        cr.push(nm);
+        S.mates = [nm].concat(S.mates.filter((x) => x !== nm)).slice(0, 8);
+      }
+      if (cr.length) S.crew[k] = cr;
+      else delete S.crew[k];
+      if (a === "crewadd") crewOpen = "";
+    }
+  } else if (a === "matedel") {
+    const nm = crewName(b.dataset.n);
+    S.mates = S.mates.filter((x) => x !== nm);
   } else if (a === "pdtoggle") {
     pdOpen = !pdOpen;
     if (!pdOpen) pdfDays = []; // Zuklappen heisst: wieder die ganze Woche (seit v54)
+    exp = "";
   } else if (a === "pdfdayx") {
     pdfDays = [];
     pdOpen = false;
+    exp = "";
   } else if (a === "startF") begin("F");
   else if (a === "startA") begin("A");
   else if (a === "startZ") begin("Z", b.dataset.detail || "Zusatzarbeit");
@@ -5386,6 +5701,9 @@ document.addEventListener("click", (ev) => {
     Object.keys(S.sg).forEach((k) => {
       if (k.slice(0, 10) <= lim) delete S.sg[k];
     });
+    Object.keys(S.crew).forEach((k) => {
+      if (k.slice(0, 10) <= lim) delete S.crew[k];
+    });
     Object.keys(S.fs).forEach((k) => {
       if (k <= lim) delete S.fs[k];
     });
@@ -5507,6 +5825,7 @@ document.addEventListener("click", (ev) => {
       if (k.slice(k.indexOf("|") + 1) === c) delete S.notes[k];
     });
     delete S.addr[c];
+    crewMove(baseOf(c), "");
     if (S.sel === c) S.sel = "";
     if (S.running && S.running.c === c) S.running = null;
     if (S.resume && S.resume.c === c) S.resume = null;
@@ -5537,7 +5856,7 @@ document.addEventListener("click", (ev) => {
   } else if (a === "nadd") {
     const inp = b.closest(".add").querySelector("input");
     if (inp.value.trim()) {
-      if (sgHas(noteDay(b.dataset.w, b.dataset.c).wd || today(), b.dataset.c)) alert(SGMSG);
+      if (noteAddLocked(b.dataset.c, b.dataset.w)) alert(SGMSG);
       else addItems(b.dataset.w, b.dataset.c, b.dataset.l, inp.value);
     }
   } else if (a === "ndel") {
