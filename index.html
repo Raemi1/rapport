@@ -1215,6 +1215,90 @@ details > summary {
 .tabs button.on .rwarn {
   box-shadow: 0 0 0 2px var(--inkx);
 }
+/* Lücke zum Antippen (seit v67) */
+.gp {
+  margin: 2px 6px 2px 0;
+  padding: 4px 8px;
+  border: 1.5px dashed var(--bad);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bad);
+  font: inherit;
+  font-size: 0.8rem;
+}
+/* Hilfe (seit v67): «?» neben dem Titel, der Text klappt darunter auf */
+.hq {
+  position: relative;
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  margin-left: 8px;
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 19px;
+  text-align: center;
+  vertical-align: middle;
+}
+.hq::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  bottom: -10px;
+  left: -10px;
+}
+.hq[aria-expanded="true"] {
+  background: var(--ink);
+  color: var(--inkx);
+}
+.hlp {
+  margin: 6px 0 10px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--ink);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--tx);
+  font-size: 0.88rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+/* Prüfliste (Tag abschliessen) und Checkliste beim ersten Start (seit v67) */
+.ck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--bd);
+}
+.ck-i {
+  flex: 0 0 22px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--mut);
+}
+.ck.ok .ck-i {
+  color: var(--extra-tx);
+}
+.ck.warn .ck-i {
+  color: var(--bad);
+}
+.ck.warn .ck-t {
+  font-weight: 650;
+}
+.ck-t {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ck button {
+  flex: 0 0 auto;
+}
 .tl-g {
   border: 1.5px dashed var(--bad);
   box-sizing: border-box;
@@ -1541,6 +1625,164 @@ details > summary {
     max-width: none;
   }
 }
+/* v67: Unterschrift */
+.sgr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+.sgr .sgt {
+  flex: 1;
+  min-width: 0;
+}
+.sgr .sgt small {
+  display: block;
+}
+.sgr button {
+  flex: 0 0 auto;
+}
+.sgpv {
+  background: #fff;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  padding: 4px;
+  max-width: 280px;
+}
+.sgsv {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+body.sgopen {
+  overflow: hidden;
+}
+#sgov {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--bg);
+  color: var(--tx);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+#sgov .sgw {
+  max-width: 560px;
+  margin: 0 auto;
+}
+#sgov .sgs1 {
+  margin: 4px 0 6px;
+}
+#sgov .sgls {
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  padding: 4px 10px;
+  margin-bottom: 12px;
+}
+#sgov .sgl {
+  display: flex;
+  gap: 10px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--bd);
+  font-size: 0.9rem;
+}
+#sgov .sgl:last-child {
+  border-bottom: 0;
+}
+#sgov .sgl span:first-child {
+  flex: 0 0 auto;
+  min-width: 6.4em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#sgov .sgl span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#sgov .sgl b {
+  flex: 0 0 auto;
+}
+#sgov .sgl.tot {
+  font-weight: 700;
+}
+#sgov .sgcw {
+  position: relative;
+}
+#sgov canvas {
+  display: block;
+  width: 100%;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  touch-action: none;
+  cursor: crosshair;
+}
+#sgov .sgx {
+  position: absolute;
+  left: 12px;
+  bottom: 14px;
+  color: #8a94a3;
+  pointer-events: none;
+}
+#sgov .sgln {
+  position: absolute;
+  left: 34px;
+  right: 14px;
+  bottom: 22px;
+  border-top: 1px solid #b7bfca;
+  pointer-events: none;
+}
+#sgov .sgh {
+  margin: 8px 0 12px;
+}
+#sgov .sgbt {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+#sgov .sgbt button {
+  flex: 1;
+  min-width: 0;
+}
+#sgov button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media print {
+  #sgov {
+    display: none !important;
+  }
+}
+.pg .sgs {
+  margin-top: 12px;
+}
+.pg .sgrow {
+  display: flex;
+  gap: 36px;
+  margin-top: 8px;
+  break-inside: avoid;
+}
+.pg .sgrow > div {
+  flex: 1;
+  font-size: 10pt;
+}
+.pg .sgrow .sgc {
+  height: 16mm;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 2px;
+}
+.pg .sgrow .sgsv {
+  width: 100%;
+  height: 16mm;
+}
+.pg .sgrow .sgn1 {
+  border-top: 1px solid #000;
+  padding-top: 4px;
+}
 /* v62: Startzeit der laufenden Tätigkeit antippen, Fahrt verteilen */
 body .run input.rst {
   width: auto;
@@ -1622,7 +1864,7 @@ details.card.st > summary {
 </style>
 </head>
 <body>
-<h1>Rapport <small class="mut" style="font-weight:400">v66</small></h1>
+<h1>Rapport <small class="mut" style="font-weight:400">v67</small></h1>
 <div id="app"></div><div id="print"></div>
 <script>
 /* ==========================================================================
@@ -1727,7 +1969,7 @@ function bkText() {
 function bkBanner() {
   const st = bkState();
   if (!st.warn || tab === "s") return "";
-  return `<div class="card" style="border-color:var(--bad)"><b style="color:var(--bad)">${esc(st.b ? "Seit " + st.days + " Tagen nicht gesichert." : "Noch nie gesichert.")}</b> Die Daten liegen nur auf diesem Handy.<div class="add" style="margin-top:8px"><button class="sec" data-act="tobk">Jetzt sichern</button></div></div>`;
+  return `<div class="card" style="border-color:var(--bad)"><b style="color:var(--bad)">${esc(st.b ? "Seit " + st.days + " Tagen nicht gesichert." : "Noch nie gesichert.")}</b> Die Daten liegen nur auf diesem Handy.<div class="add" style="margin-top:8px">${canShareFile() ? '<button class="pri" data-act="bshare">Sicherung teilen</button>' : ""}<button class="sec" data-act="tobk">${canShareFile() ? "Andere Art" : "Jetzt sichern"}</button></div></div>`;
 }
 // Für den Support: Zustand der App ohne Namen und ohne Zeiten
 let diagPers = "unbekannt";
@@ -1775,6 +2017,8 @@ function norm(o, keepRun) {
     fs: {},
     logo: /^data:image\//.test(str(o.logo)) ? o.logo : "",
     logoSz: ["s", "m", "l"].includes(o.logoSz) ? o.logoSz : "m",
+    sg: Object.create(null),
+    wsig: [],
   };
   const ids = new Set();
   (Array.isArray(o.entries) ? o.entries : []).forEach((e) => {
@@ -1843,6 +2087,41 @@ function norm(o, keepRun) {
   if (o.fs && typeof o.fs === "object")
     Object.keys(o.fs).forEach((k) => {
       if (okDate(k) && o.fs[k]) n.fs[k] = 1;
+    });
+  // Unterschriften (seit v67). Zeichnung = Striche als Punktfolgen «x,y x,y …» (nur Ziffern, Komma, Leerzeichen).
+  // sg["Tag|Kunde"] = { t: Zeitpunkt, sig: Striche, r: { Eintrag: [Von, Bis] in Minuten, Vielfache von 15 }, h: Stunden, k: Kilometer }.
+  // Ohne passende Einträge (Tag und Kunde) wird eine Unterschrift verworfen. baseOf() gibt es hier noch nicht: eigene Kurzform.
+  const sgOk = (a, mx) =>
+      Array.isArray(a) &&
+      a.length > 0 &&
+      a.length <= 30 &&
+      a.every((s) => typeof s === "string" && s.length <= 3200 && /^\d{1,3},\d{1,3}( \d{1,3},\d{1,3})*$/.test(s) && s.split(" ").length <= 400) &&
+      a.join("").length <= mx,
+    bs = (c) => String(c || "").split(", ")[0];
+  n.wsig = sgOk(o.wsig, 9000) ? o.wsig.slice() : [];
+  if (o.sg && typeof o.sg === "object")
+    Object.keys(o.sg).forEach((k) => {
+      const v = o.sg[k];
+      if (k.length < 12 || k.indexOf("|") !== 10 || !okDate(k.slice(0, 10)) || !v || typeof v !== "object") return;
+      const dd = k.slice(0, 10),
+        b = k.slice(11),
+        es = n.entries.filter((e) => e.d === dd && e.c && bs(e.c) === b);
+      if (!es.length || n.intern.includes(b) || !sgOk(v.sig, 9000) || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(str(v.t))) return;
+      const r = Object.create(null);
+      if (v.r && typeof v.r === "object")
+        Object.keys(v.r).forEach((id) => {
+          const p = v.r[id];
+          if (
+            /^[\w-]+$/.test(id) &&
+            es.some((e) => e.id === id) &&
+            Array.isArray(p) &&
+            p.length === 2 &&
+            p.every((z) => Number.isInteger(z) && z >= 0 && z <= 4320 && z % 15 === 0) &&
+            p[1] >= p[0]
+          )
+            r[id] = [p[0], p[1]];
+        });
+      n.sg[k] = { t: v.t, sig: v.sig.slice(), r, h: num(v.h), k: num(v.k), x: /^[0-9a-f]{1,8}$/.test(str(v.x)) ? v.x : "" };
     });
   if (keepRun) {
     const r = o.running,
@@ -2002,12 +2281,13 @@ let DI = {},
 function dayCalc(d) {
   if (DI[d]) return DI[d];
   const r = S.running,
+    FX = sgFix(d),
     L = S.entries.filter((e) => e.d === d && e.s !== e.e);
   if (incRun && r && r.d === d && r.s !== nowHM()) L.push({ ...r, id: "run", e: nowHM() });
   L.sort((a, b) => tm(a.s) - tm(b.s) || tm(a.e) - tm(b.e));
   const X = L.map((e) => {
       const s = tm(e.s);
-      return { id: e.id, t: e.t, c: baseOf(e.c), s, end: s + ((tm(e.e) - s + 1440) % 1440), minq: e.t === "P" || e.id === "run" ? 0 : 1 };
+      return { id: e.id, t: e.t, c: baseOf(e.c), s, end: s + ((tm(e.e) - s + 1440) % 1440), minq: e.t === "P" || e.id === "run" ? 0 : 1, fx: FX[e.id] };
     }),
     W = 16,
     out = Object.create(null);
@@ -2049,19 +2329,22 @@ function dayCalc(d) {
     // Überschneiden sich die echten Einträge selbst, gilt keine Sperre; ist sie nicht erfüllbar, ebenso nicht
     const real = i > 0 && x.s >= Y[i - 1].end - 1;
     let cur = [];
+    // Unterschriebener Eintrag (fx = [Von, Bis] vom Zeitpunkt der Unterschrift): Beginn und Ende stehen fest, ohne Kosten.
+    // Im strengen Modus darf der Eintrag davor nicht später enden als der feste Beginn (sonst gilt der lockere Modus).
+    const fx = x.fx;
     [real, false].forEach((strict) => {
       if (cur.length) return;
-      for (let k = Math.max(0, ne - W); k <= ne + W; k++) {
+      for (let k = fx ? fx[1] / 15 : Math.max(0, ne - W); k <= (fx ? fx[1] / 15 : ne + W); k++) {
         let best = null;
         prev.forEach((p) => {
           // Lücken unter GAP Minuten (zwischen zwei Einträgen) werden geschlossen: das Ende des einen ist der Beginn des nächsten
-          const sT = !strict ? ns : x.s - Y[i - 1].end < GAP ? p.k * 15 : Math.max(ns, p.k * 15);
-          if (k * 15 < sT + 15 * x.minq) return;
-          const c = p.cost + ((sT - x.s) / 15) ** 2;
+          const sT = fx ? fx[0] : !strict ? ns : x.s - Y[i - 1].end < GAP ? p.k * 15 : Math.max(ns, p.k * 15);
+          if (fx ? strict && p.k * 15 > sT : k * 15 < sT + 15 * x.minq) return;
+          const c = p.cost + (fx ? 0 : ((sT - x.s) / 15) ** 2);
           if (!best || c < best.cost) best = { k, cost: c, from: p, s: sT };
         });
         if (best) {
-          best.cost += ((k * 15 - x.end) / 15) ** 2;
+          if (!fx) best.cost += ((k * 15 - x.end) / 15) ** 2;
           cur.push(best);
         }
       }
@@ -2178,7 +2461,7 @@ function typeName(e) {
 // (Kundenrapport, Text, Kundenliste) benutzen die wirksamen Einträge eff().
 function fsPlan(d) {
   const es = S.entries.filter((e) => e.d === d).sort(srt),
-    pool = es.filter((e) => e.t === "F" && e.c && !isInt(e.c) && !absorbed(e)),
+    pool = es.filter((e) => e.t === "F" && e.c && !isInt(e.c) && !sgHas(e.d, e.c) && !absorbed(e)),
     fb = new Set(pool.filter((e) => hrs(e) > 0 || +e.km > 0).map((e) => baseOf(e.c))),
     rec = [],
     seen = new Set();
@@ -2293,7 +2576,9 @@ let mOpen = false,
   mfocus = false,
   goC = false,
   goBk = false,
-  goD = "", // Tag in «Woche», zu dem nach dem Zeichnen gescrollt wird (Warnung bei Überschneidung)
+  goS = "", // Selektor eines Elements, zu dem nach dem Zeichnen gescrollt wird (Tag, Tag abschliessen)
+  helpOpen = "", // Schlüssel des aufgeklappten Hilfetexts («?»), immer nur einer (seit v67)
+  cdOpen = false, // Karte «Tag abschliessen» in «Jetzt» offen (seit v67)
   kcq = "";
 
 // «Rückgängig» und welche Felder gerade aufgeklappt sind (Pendenzen, Tag, Kunde)
@@ -2353,6 +2638,7 @@ function addEntry(n) {
             x !== n &&
             x.d === n.d &&
             (x.c || "") === (n.c || "") &&
+            !sgHas(x.d, x.c) &&
             x.t !== "P" &&
             x.s !== x.e &&
             (n.t === "F" || (x.t === n.t && (n.t !== "Z" || (x.detail || "") === (n.detail || "")))) &&
@@ -2468,6 +2754,10 @@ function begin(t, detail = "") {
   const c = ["L", "P"].includes(t) ? "" : S.sel,
     q = S.running;
   if (q && q.t === t && q.c === c && (q.detail || "") === detail) return;
+  if (c && sgHas(today(), c)) {
+    alert("Der Rapport von heute ist bei diesem Kunden unterschrieben. Bitte einen anderen Kunden wählen.");
+    return;
+  }
   let st = null;
   if (q) {
     const x = stop(["A", "Z", "L"].includes(t));
@@ -2489,7 +2779,8 @@ function endPause() {
   const rs = S.resume;
   if (stop() === false) return;
   S.resume = null;
-  if (rs) S.running = { c: rs.c, t: rs.t, detail: rs.detail, d: today(), s: nowHM(), km: "", a: 0 };
+  if (rs && rs.c && sgHas(today(), rs.c)) alert("Der Rapport von heute ist bei diesem Kunden unterschrieben. Bitte einen anderen Kunden wählen.");
+  else if (rs) S.running = { c: rs.c, t: rs.t, detail: rs.detail, d: today(), s: nowHM(), km: "", a: 0 };
 }
 
 // Sucht einen anderen Eintrag, der sich zeitlich mit e überschneidet. all = true: alle solchen Einträge als Liste (seit v66)
@@ -2837,7 +3128,7 @@ function doneCard() {
   const key = (o) => o.x.ed || nDay(o.x) || o.w,
     show = all.sort((a, b) => (key(a) < key(b) ? 1 : key(a) > key(b) ? -1 : 0)).slice(0, 100),
     cs = [...new Set(show.map((o) => o.c))].sort();
-  return `<details class="card" id="od" ${odOpen ? "open" : ""}><summary><b>Erledigte Pendenzen</b> · ${all.length}${all.length ? " · alle Kunden" : ""}</summary>${all.length ? '<div class="mut" style="font-size:.8rem;margin:6px 0">Erledigte stehen nur hier, nicht auf dem Rapport. Kästchen = wieder öffnen, × = löschen.</div>' : '<div class="mut" style="margin-top:6px">Noch nichts erledigt. Abgehakte Pendenzen stehen hier und nicht mehr auf dem Rapport.</div>'}${cs
+  return `<details class="card" id="od" ${odOpen ? "open" : ""}><summary><b>Erledigte Pendenzen</b> · ${all.length}${all.length ? " · alle Kunden" : ""}</summary>${all.length ? '<div class="mut" style="font-size:.8rem;margin:6px 0">Kästchen = wieder öffnen, × = löschen.</div>' : '<div class="mut" style="margin-top:6px">Noch nichts erledigt. Abgehakte stehen nicht mehr auf dem Rapport.</div>'}${cs
     .map((c) => `<label class="pc">${esc(c)}</label>` + show.filter((o) => o.c === c).map((o) => noteLi(c, "p", o)).join(""))
     .join("")}${all.length > 100 ? `<div class="mut" style="margin-top:8px">${all.length - 100} ältere nicht angezeigt.</div>` : ""}${all.length ? '<div class="add" style="margin-top:10px"><button class="sec" data-act="ndelall">Alle erledigten löschen</button></div>' : ""}</details>`;
 }
@@ -2923,9 +3214,325 @@ function newCust(id, pre) {
 }
 
 // Benennt einen Kunden um, in allen Einträgen, Stichworten und Einstellungen
+/* ==========================================================================
+   5b UNTERSCHRIFT  (seit v67)
+   Der Kunde unterschreibt einen Tag mit dem Finger. Danach ist sein Rapport für diesen Tag fest (wie «Intern»
+   bei der Fahrtverteilung): Einträge und Stichworte dieses Tages lassen sich nicht mehr ändern, die Rundung steht
+   (S.sg[...].r), bis die Unterschrift aufgehoben wird. Die Zeichnung liegt in S.sg, die des Arbeiters einmal in S.wsig.
+   ========================================================================== */
+
+const sgKey = (d, c) => d + "|" + baseOf(c);
+// Ist der Rapport dieses Kunden (Standort egal) an diesem Tag unterschrieben?
+const sgHas = (d, c) => !!(c && S.sg[sgKey(d, c)]);
+// Hat der Kunde irgendwo eine Unterschrift?
+const sgBase = (b) => Object.keys(S.sg).some((k) => k.slice(11) === b);
+const SGMSG = "Dieser Rapport ist unterschrieben und fest. Zum Ändern zuerst die Unterschrift aufheben (Tab «Kunden»).";
+// Feste Zeiten aller unterschriebenen Rapporte eines Tages: { Eintrag: [Von, Bis] }
+function sgFix(d) {
+  const m = Object.create(null);
+  Object.keys(S.sg).forEach((k) => {
+    if (k.slice(0, 10) === d) Object.keys(S.sg[k].r).forEach((id) => (m[id] = S.sg[k].r[id]));
+  });
+  return m;
+}
+// Zeichnung als SVG für das PDF und die Vorschau. Punktfolgen werden nochmals geprüft, bevor sie ins HTML kommen
+const SGRE = /^\d{1,3},\d{1,3}( \d{1,3},\d{1,3})*$/;
+function sigSvg(a, cls) {
+  const l = (Array.isArray(a) ? a : []).filter((s) => typeof s === "string" && SGRE.test(s));
+  if (!l.length) return "";
+  return (
+    `<svg class="${cls}" viewBox="0 0 400 140" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">` +
+    l
+      .map((s) => `<polyline points="${s.indexOf(" ") < 0 ? s + " " + s : s}" fill="none" stroke="#000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`)
+      .join("") +
+    "</svg>"
+  );
+}
+// Kurze Prüfsumme der Einträge eines Rapports (Kunde, Art, Von, Bis, km, Anhänger, Beschrieb): zeigt, ob sie nach der Unterschrift noch stimmen
+function sgHash(es) {
+  let h = 2166136261;
+  es.slice()
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .forEach((e) => {
+      // km und Anhänger zählen nur bei einer Fahrt (so macht es auch norm()), sonst würde eine Sicherung die Prüfsumme verändern
+      const s = [e.id, e.c, e.t, e.s, e.e, e.t === "F" ? +e.km || 0 : 0, e.t === "F" && e.a ? 1 : 0, e.detail || ""].join("|") + "\n";
+      for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+    });
+  return h.toString(16);
+}
+// «Mi 16.12.2026, 14:32»
+const sgTime = (t) => fd(t.slice(0, 10)) + t.slice(0, 4) + ", " + t.slice(11);
+
+// Warum lässt sich dieser Tag bei diesem Kunden jetzt nicht unterschreiben? Leer = es geht
+function sgWhy(d, b) {
+  const r = S.running;
+  if (!okDate(d) || !b || isInt(b)) return "Dieser Rapport lässt sich nicht unterschreiben.";
+  if (S.sg[d + "|" + b]) return "Dieser Rapport ist schon unterschrieben.";
+  if (!S.entries.some((e) => e.d === d && e.c && baseOf(e.c) === b)) return "Für diesen Tag gibt es bei diesem Kunden keine Einträge.";
+  if (r && r.d === d && r.c && baseOf(r.c) === b) return "Bei diesem Kunden läuft noch eine Tätigkeit. Zuerst «Stopp».";
+  if (S.fs[d]) return "Die Fahrt ist an diesem Tag auf Kunden verteilt. Zuerst im Tab «Woche» die Aufteilung aufheben, dann unterschreiben.";
+  return "";
+}
+
+// Zeilen für den Unterschreibschirm: genau das, was der Kunde bestätigt (gerundete Zeiten wie im Rapport)
+function sgSummary(d, b) {
+  DI = {};
+  const es = S.entries.filter((e) => e.d === d && e.c && baseOf(e.c) === b).sort(srt),
+    rows = es
+      .filter((e) => e.s !== e.e || +e.km > 0)
+      .map(
+        (e) =>
+          `<div class="sgl"><span>${esc(rt(e) === "–" ? "" : rt(e))}</span><span>${esc(typeName(e))}${e.t === "F" && +e.km > 0 ? " · " + km(e.km) : ""}${dsc(e) ? " · " + esc(dsc(e)) : ""}</span><b>${absorbed(e) ? "" : fmt(hrs(e))}</b></div>`,
+      )
+      .join("");
+  return `<div class="sgs1"><b>${esc(b)}</b> · ${esc(fd(d))}${d.slice(0, 4)}</div><div class="sgls">${rows}<div class="sgl tot"><span></span><span>Total</span><b>${fmt(sum(es))}${kmSum(es) ? " · " + km(kmSum(es)) : ""}</b></div></div>`;
+}
+
+// Strich vereinfachen (Douglas-Peucker, ohne Rekursion). Punkte: [x, y]
+function rdp(p, eps) {
+  if (p.length < 3) return p;
+  const keep = new Uint8Array(p.length),
+    st = [[0, p.length - 1]];
+  keep[0] = keep[p.length - 1] = 1;
+  while (st.length) {
+    const [a, b] = st.pop(),
+      dx = p[b][0] - p[a][0],
+      dy = p[b][1] - p[a][1],
+      L = Math.hypot(dx, dy);
+    let m = -1,
+      md = eps;
+    for (let i = a + 1; i < b; i++) {
+      const d = L ? Math.abs(dy * (p[i][0] - p[a][0]) - dx * (p[i][1] - p[a][1])) / L : Math.hypot(p[i][0] - p[a][0], p[i][1] - p[a][1]);
+      if (d > md) {
+        md = d;
+        m = i;
+      }
+    }
+    if (m > 0) {
+      keep[m] = 1;
+      st.push([a, m], [m, b]);
+    }
+  }
+  return p.filter((_, i) => keep[i]);
+}
+// Gezeichnete Striche (Raster 400×140) → kurze Texte «x,y x,y …». Wird es zu lang, wird gröber vereinfacht. null = zu lang
+function sgEncode(strokes) {
+  const q = (v, mx) => Math.round(Math.max(0, Math.min(mx, v)));
+  for (const eps of [0.8, 1.5, 2.5, 4, 6]) {
+    const out = strokes.slice(0, 30).map((s) => {
+      const z = rdp(s, eps).map((p) => [q(p[0], 400), q(p[1], 140)]);
+      return z.filter((p, i) => !i || p[0] !== z[i - 1][0] || p[1] !== z[i - 1][1]);
+    });
+    if (out.every((z) => z.length >= 1 && z.length <= 400)) {
+      const t = out.map((z) => z.map((p) => p[0] + "," + p[1]).join(" "));
+      if (t.join("").length <= 9000 && t.every((s) => s.length <= 3200)) return t;
+    }
+  }
+  return null;
+}
+
+let sgCtx = null, // offener Unterschreibschirm: { k: "c" Kunde | "w" Arbeiter, d, b }
+  sgOff = null;
+function sgClose() {
+  const o = document.getElementById("sgov");
+  if (o) o.remove();
+  document.body.classList.remove("sgopen");
+  if (sgOff) sgOff();
+  sgOff = sgCtx = null;
+}
+// «Rückgängig» wegnehmen: Ein früherer Schritt (z. B. «Eintrag gelöscht») dürfte sonst einen unterschriebenen Tag wieder ändern
+function undoClear() {
+  undo = null;
+  clearTimeout(ut);
+  const u = $("#undo");
+  if (u) u.remove();
+}
+// Öffnet den Unterschreibschirm. Er liegt ausserhalb von #app, damit render() die Zeichnung nicht wegwischt
+function sgOpen(c) {
+  sgClose();
+  if (c.k === "c") undoClear();
+  const w = c.k === "w",
+    o = document.createElement("div");
+  sgCtx = c;
+  o.id = "sgov";
+  o.setAttribute("role", "dialog");
+  o.setAttribute("aria-modal", "true");
+  o.setAttribute("aria-label", w ? "Meine Unterschrift" : "Rapport unterschreiben");
+  o.innerHTML =
+    `<div class="sgw"><h2>${w ? "Meine Unterschrift" : "Rapport unterschreiben"}</h2>${w ? "" : sgSummary(c.d, c.b)}` +
+    `<div class="sgcw"><canvas aria-label="Unterschriftsfeld"></canvas><span class="sgx" aria-hidden="true">✕</span><span class="sgln" aria-hidden="true"></span></div>` +
+    `<div class="mut sgh">${w ? "Mit dem Finger zeichnen. Sie steht auf jedem unterschriebenen Rapport." : "Mit der Unterschrift bestätigt der Kunde Zeiten und Kilometer. Danach lässt sich dieser Tag nicht mehr ändern."}</div>` +
+    `<button class="pri" id="sg_ok" type="button" disabled>${w ? "Speichern" : "Unterschreiben"}</button><div class="sgbt"><button class="sec" id="sg_x" type="button">Abbrechen</button><button class="sec" id="sg_c" type="button" disabled>Löschen</button></div></div>`;
+  document.body.appendChild(o);
+  document.body.classList.add("sgopen");
+  const cv = o.querySelector("canvas"),
+    g = cv.getContext("2d"),
+    ok = o.querySelector("#sg_ok"),
+    cl = o.querySelector("#sg_c"),
+    strokes = [];
+  // Ein Tippen oder Wischer ist keine Unterschrift: es braucht eine Strichlänge von mindestens 40 Rasterpunkten (10 % der Breite)
+  let cur = null,
+    pid = null,
+    ink = 0;
+  const pt = (ev) => {
+      const r = cv.getBoundingClientRect();
+      return [Math.max(0, Math.min(400, ((ev.clientX - r.left) / (r.width || 1)) * 400)), Math.max(0, Math.min(140, ((ev.clientY - r.top) / (r.height || 1)) * 140))];
+    },
+    dot = (p) => {
+      g.beginPath();
+      g.arc(p[0], p[1], 1.5, 0, 7);
+      g.fill();
+    },
+    draw = (s) => {
+      if (s.length === 1) return dot(s[0]);
+      g.beginPath();
+      g.moveTo(s[0][0], s[0][1]);
+      for (let i = 1; i < s.length; i++) g.lineTo(s[i][0], s[i][1]);
+      g.stroke();
+    },
+    sync = () => {
+      ok.disabled = ink < 40;
+      cl.disabled = !strokes.length;
+    },
+    fit = () => {
+      const wd = cv.clientWidth || 300,
+        dp = Math.min(window.devicePixelRatio || 1, 3);
+      cv.style.height = Math.round((wd * 140) / 400) + "px";
+      cv.width = Math.round(wd * dp);
+      cv.height = Math.round(((wd * 140) / 400) * dp);
+      g.setTransform(cv.width / 400, 0, 0, cv.height / 140, 0, 0);
+      g.lineWidth = 3;
+      g.lineCap = g.lineJoin = "round";
+      g.strokeStyle = g.fillStyle = "#111";
+      strokes.forEach(draw);
+    };
+  fit();
+  window.addEventListener("resize", fit);
+  sgOff = () => window.removeEventListener("resize", fit);
+  cv.addEventListener("pointerdown", (ev) => {
+    if (pid !== null || strokes.length >= 30) return;
+    ev.preventDefault();
+    pid = ev.pointerId;
+    try {
+      cv.setPointerCapture(pid);
+    } catch (e) {}
+    cur = [pt(ev)];
+    strokes.push(cur);
+    dot(cur[0]);
+    sync();
+  });
+  cv.addEventListener("pointermove", (ev) => {
+    if (ev.pointerId !== pid || !cur) return;
+    ev.preventDefault();
+    const p = pt(ev),
+      l = cur[cur.length - 1];
+    if (Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) < 0.8 || cur.length >= 3000) return;
+    cur.push(p);
+    ink += Math.hypot(p[0] - l[0], p[1] - l[1]);
+    if (ok.disabled && ink >= 40) sync();
+    g.beginPath();
+    g.moveTo(l[0], l[1]);
+    g.lineTo(p[0], p[1]);
+    g.stroke();
+  });
+  const up = (ev) => {
+    if (ev.pointerId !== pid) return;
+    pid = null;
+    cur = null;
+  };
+  cv.addEventListener("pointerup", up);
+  cv.addEventListener("pointercancel", up);
+  cl.addEventListener("click", () => {
+    strokes.length = 0;
+    cur = null;
+    pid = null;
+    ink = 0;
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.restore();
+    sync();
+  });
+  o.querySelector("#sg_x").addEventListener("click", sgClose);
+  ok.addEventListener("click", () => {
+    if (ink < 40) return;
+    const enc = sgEncode(strokes);
+    if (!enc) {
+      alert("Die Unterschrift ist zu lang. Bitte einfacher unterschreiben.");
+      return;
+    }
+    sgDone(enc);
+  });
+}
+
+// Unterschrift übernehmen. Der Kunde-Fall prüft alles nochmals, weil sich seit dem Öffnen etwas geändert haben kann
+function sgDone(enc) {
+  const c = sgCtx;
+  if (!c) return;
+  if (c.k === "w") {
+    S.wsig = enc;
+    sgClose();
+    save();
+    render();
+    return;
+  }
+  const why = sgWhy(c.d, c.b);
+  if (why) {
+    sgClose();
+    alert(why);
+    return;
+  }
+  undoClear();
+  const es = S.entries.filter((e) => e.d === c.d && e.c && baseOf(e.c) === c.b),
+    r = Object.create(null);
+  incRun = false;
+  DI = {};
+  const dc = dayCalc(c.d);
+  es.forEach((e) => {
+    if (dc[e.id]) r[e.id] = [dc[e.id][0], dc[e.id][1]];
+  });
+  const rec = { t: ymd(new Date()) + "T" + nowHM(), sig: enc, r, h: sum(es), k: kmSum(es), x: sgHash(es) };
+  DI = {};
+  S.sg[sgKey(c.d, c.b)] = rec;
+  // Nach dem Unterschreiben von heute ist der Kunde fertig: nicht mehr vorgewählt
+  if (c.d === today() && S.sel && baseOf(S.sel) === c.b) S.sel = "";
+  sgClose();
+  save();
+  render();
+}
+
+// Der Teil «Unterschrift» im Kunden (Tab «Kunden»): ein Zeile pro Tag der Woche mit Einträgen
+function sgRows(g, ge) {
+  if (isInt(g)) return "";
+  const e6 = addDays(wk, 6),
+    days = [...new Set(S.entries.filter((e) => e.d >= wk && e.d <= e6 && e.c && baseOf(e.c) === g).map((e) => e.d))].sort();
+  if (!days.length) return "";
+  return (
+    `<label class="lt">Unterschrift ${hq("sign")}</label>${ht("sign")}` +
+    days
+      .map((d) => {
+        const v = S.sg[d + "|" + g],
+          es = S.entries.filter((e) => e.d === d && e.c && baseOf(e.c) === g),
+          h = ge.filter((e) => e.d === d),
+          drift = v && ((v.x && sgHash(es) !== v.x) || Math.abs(sum(es) - v.h) > 1e-6 || Math.abs(kmSum(es) - v.k) > 1e-6);
+        return `<div class="sgr"><span class="sgt">${v ? "✓ " : ""}${esc(fd(d))} · ${v ? "unterschrieben " + esc(v.t.slice(11)) : fmt(sum(h)) + (kmSum(h) ? " · " + km(kmSum(h)) : "")}${drift ? '<small class="bad">⚠ nach der Unterschrift geändert</small>' : ""}</span><button class="sec sb" data-act="${v ? "sgun" : "sgask"}" data-d="${d}" data-c="${esc(g)}">${v ? "Aufheben" : "Unterschreiben"}</button></div>`;
+      })
+      .join("")
+  );
+}
+// Meine Unterschrift (Tab ⚙)
+const wsigBox = () =>
+  S.wsig.length
+    ? `<div class="sgpv">${sigSvg(S.wsig, "sgsv")}</div><div class="add" style="margin-top:6px"><button class="sec sb" data-act="wsign">Neu zeichnen</button><button class="sec sb" data-act="wsigdel">Entfernen</button></div>`
+    : `<button class="sec" style="width:100%" data-act="wsign">Unterschrift zeichnen</button>`;
+
 function renameCustomer(a, b) {
   b = b.trim();
   if (!b || a === b) return;
+  if (sgBase(baseOf(a)) || sgBase(baseOf(b))) {
+    alert("Dieser Kunde hat unterschriebene Rapporte. Zum Umbenennen zuerst die Unterschriften aufheben.");
+    return;
+  }
   const ex = S.customers.includes(b) || S.archived.includes(b);
   if (ex && !confirm("«" + b + "» gibt es schon. Beide zusammenführen?")) return;
   S.entries.forEach((e) => {
@@ -3032,8 +3639,10 @@ const weekCustomers = (w) => {
 
 // Die Felder zum Ändern eines Eintrags (Datum, Von, Bis, km, Kunde …)
 function row(e, editable = true) {
-  const label = typeName(e);
-  return `<div class="row"><div class="d">${fd(e.d)} · ${esc(e.c || "Intern")} · ${fmt(hrs(e))}${e.detail && e.t !== "Z" ? " · " + esc(e.detail) : ""}</div>${editable ? `<button class="pill" data-act="tt" data-id="${esc(e.id)}">${esc(label)}</button>` : `<span class="pill" style="display:inline-block;text-align:center">${esc(label)}</span>`}${editable ? `<input type="date" value="${esc(e.d)}" data-f="edate" data-id="${esc(e.id)}" aria-label="Datum"><input type="time" value="${esc(e.s)}" data-f="es" data-id="${esc(e.id)}" aria-label="Von"><input type="time" value="${esc(e.e)}" data-f="ee" data-id="${esc(e.id)}" aria-label="Bis">` : `<span>${esc(e.s)}–${esc(e.e)}</span><span>${fmt(hrs(e))}</span>`}${e.t === "F" ? (editable ? `<input type="number" inputmode="decimal" min="0" step="any" value="${esc(e.km || "")}" placeholder="km" data-f="ekm" data-id="${esc(e.id)}" aria-label="Kilometer">` : `<span>${e.km ? km(e.km) : ""}</span>`) : "<span></span>"}${editable ? `<button class="x" data-act="del" data-id="${esc(e.id)}" aria-label="Löschen">×</button>` : "<span></span>"}${editable && e.t === "F" ? `<label class="an"><input type="checkbox" data-f="ea" data-id="${esc(e.id)}" ${e.a ? "checked" : ""}> mit Anhänger</label>` : ""}${editable && (e.t === "Z" || e.detail || (isInt(e.c) && e.t !== "P")) ? `<input data-f="edetail" data-id="${esc(e.id)}" value="${esc(e.detail || "")}" placeholder="Beschreibung" style="grid-column:1/-1" aria-label="Beschreibung">` : ""}${editable ? `<input data-f="ear" data-id="${esc(e.id)}" autocapitalize="words" value="${esc(e.ar || "")}" placeholder="Arbeiter" style="grid-column:1/-1" aria-label="Arbeiter">` : ""}${editable && e.c ? `<select data-f="ec" data-id="${esc(e.id)}" style="grid-column:1/-1" aria-label="Kunde">${(S.customers.includes(e.c) ? S.customers : S.customers.concat([e.c])).map((c) => `<option ${c === e.c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>` : ""}</div>`;
+  const label = typeName(e),
+    sgd = sgHas(e.d, e.c);
+  if (sgd) editable = false;
+  return `<div class="row"><div class="d">${fd(e.d)} · ${esc(e.c || "Intern")} · ${fmt(hrs(e))}${e.detail && e.t !== "Z" ? " · " + esc(e.detail) : ""}${sgd ? " · ✓ unterschrieben" : ""}</div>${editable ? `<button class="pill" data-act="tt" data-id="${esc(e.id)}">${esc(label)}</button>` : `<span class="pill" style="display:inline-block;text-align:center">${esc(label)}</span>`}${editable ? `<input type="date" value="${esc(e.d)}" data-f="edate" data-id="${esc(e.id)}" aria-label="Datum"><input type="time" value="${esc(e.s)}" data-f="es" data-id="${esc(e.id)}" aria-label="Von"><input type="time" value="${esc(e.e)}" data-f="ee" data-id="${esc(e.id)}" aria-label="Bis">` : `<span>${esc(e.s)}–${esc(e.e)}</span><span>${fmt(hrs(e))}</span>`}${e.t === "F" ? (editable ? `<input type="number" inputmode="decimal" min="0" step="any" value="${esc(e.km || "")}" placeholder="km" data-f="ekm" data-id="${esc(e.id)}" aria-label="Kilometer">` : `<span>${e.km ? km(e.km) : ""}</span>`) : "<span></span>"}${editable ? `<button class="x" data-act="del" data-id="${esc(e.id)}" aria-label="Löschen">×</button>` : "<span></span>"}${editable && e.t === "F" ? `<label class="an"><input type="checkbox" data-f="ea" data-id="${esc(e.id)}" ${e.a ? "checked" : ""}> mit Anhänger</label>` : ""}${editable && (e.t === "Z" || e.detail || (isInt(e.c) && e.t !== "P")) ? `<input data-f="edetail" data-id="${esc(e.id)}" value="${esc(e.detail || "")}" placeholder="Beschreibung" style="grid-column:1/-1" aria-label="Beschreibung">` : ""}${editable ? `<input data-f="ear" data-id="${esc(e.id)}" autocapitalize="words" value="${esc(e.ar || "")}" placeholder="Arbeiter" style="grid-column:1/-1" aria-label="Arbeiter">` : ""}${editable && e.c ? `<select data-f="ec" data-id="${esc(e.id)}" style="grid-column:1/-1" aria-label="Kunde">${(S.customers.includes(e.c) ? S.customers : S.customers.concat([e.c])).map((c) => `<option ${c === e.c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>` : ""}</div>`;
 }
 
 // Eine Zeile in der Liste der Einträge, aufklappbar zum Ändern
@@ -3050,7 +3659,7 @@ function todayEntry(e, wc) {
           : e.t === "P"
             ? "pause"
             : "work";
-  return `<details class="ed te" data-id="${esc(e.id)}" ${eo === e.id ? "open" : ""}><summary class="today-entry ${cls}${k ? " cl" : ""}"${e.t === "P" ? "" : isInt(e.c) || e.t === "L" ? ` style="border-left-color:${icOf(e.c)}"` : e.c ? ` style="border-left-color:${kcOf(e.c)}"` : ""}><span class="today-kind ${cls}">${wc && e.c ? `<span class="tk-c">${esc(e.c)}</span>` : ""}<span class="tk-t">${esc(typeName(e))}${e.t === "F" && e.km ? ` · ${km(e.km)}${e.a ? " · Anhänger" : ""}` : ""}</span></span><span class="today-time">${esc(e.s)}–${esc(e.e)}${k ? ' <b class="clw" aria-label="Überschneidung">⚠</b>' : ""}</span><b class="today-duration">${absorbed(e) ? "–" : fmt(hrs(e))}</b>${k ? `<small class="clm">⚠ überschneidet sich mit ${esc(ovName(k))} ${esc(k.s)}–${esc(k.e)}${ks.length === 2 ? " und 1 weiterem Eintrag" : ks.length > 2 ? " und " + (ks.length - 1) + " weiteren Einträgen" : ""}</small>` : ""}${absorbed(e) ? '<small class="mut">Zeit zählt bei der Arbeit</small>' : ""}${dsc(e) ? `<small class="mut">${esc(dsc(e))}</small>` : ""}</summary><div class="te-b">${row(e, true)}</div></details>`;
+  return `<details class="ed te" data-id="${esc(e.id)}" ${eo === e.id ? "open" : ""}><summary class="today-entry ${cls}${k ? " cl" : ""}"${e.t === "P" ? "" : isInt(e.c) || e.t === "L" ? ` style="border-left-color:${icOf(e.c)}"` : e.c ? ` style="border-left-color:${kcOf(e.c)}"` : ""}><span class="today-kind ${cls}">${wc && e.c ? `<span class="tk-c">${esc(e.c)}</span>` : ""}<span class="tk-t">${esc(typeName(e))}${e.t === "F" && e.km ? ` · ${km(e.km)}${e.a ? " · Anhänger" : ""}` : ""}</span></span><span class="today-time">${esc(e.s)}–${esc(e.e)}${k ? ' <b class="clw" aria-label="Überschneidung">⚠</b>' : ""}</span><b class="today-duration">${absorbed(e) ? "–" : fmt(hrs(e))}</b>${k ? `<small class="clm">⚠ überschneidet sich mit ${esc(ovName(k))} ${esc(k.s)}–${esc(k.e)}${ks.length === 2 ? " und 1 weiterem Eintrag" : ks.length > 2 ? " und " + (ks.length - 1) + " weiteren Einträgen" : ""}</small>` : ""}${absorbed(e) ? '<small class="mut">Zeit zählt bei der Arbeit</small>' : ""}${dsc(e) ? `<small class="mut">${esc(dsc(e))}</small>` : ""}${sgHas(e.d, e.c) ? '<small class="mut">✓ unterschrieben</small>' : ""}</summary><div class="te-b">${row(e, true)}</div></details>`;
 }
 
 // Zeile mit den Totalen: Arbeit, Zusatz, Intern, Fahrt, Pause, Total, Kilometer
@@ -3113,7 +3722,7 @@ function tlData(es) {
   iv.forEach((x) => {
     if (end !== null) {
       // Lücken unter 10 Minuten werden nicht gemeldet, sie verschwinden ohnehin in der Rundung auf Viertelstunden
-      if (x.a - end >= 10) gaps.push([end, x.a]);
+      if (x.a - end >= 10) gaps.push([end, x.a, last, x.e]);
       // Überschneidung: von, bis und (seit v66) die beiden beteiligten Einträge
       else if (x.a < end) ov.push([x.a, Math.min(end, x.b), last, x.e]);
     }
@@ -3262,6 +3871,38 @@ function barLbl(v, span, px, cw) {
 }
 const lblStyle = (e) => (isInt(e.c) ? ";color:#2b2200" : "");
 
+// Hilfe (seit v67): Hinter einem «?» steht ein kurzer Text. Alle Texte stehen hier, an einer Stelle.
+// Kurz halten: Monteure lesen wenig. Was man ohne Erklärung versteht, steht nicht hier.
+const HELP = {
+  jetzt:
+    "Kunde wählen, dann «Fahrt» oder «Arbeit». Beim Kunden «Angekommen», am Schluss «Beim Kunden fertig». Die Startzeit in der gelben Karte lässt sich antippen und ändern. Notizen kannst du mit dem Mikrofon der Tastatur diktieren.",
+  tage: "Ein Balken ist ein Tag. Farbe = Kunde, hell = Fahrt, gelb = intern, schraffiert = Pause. Rot gestrichelt = Lücke (antippen: Zeit nachtragen), rot = Überschneidung (die Zeit zählt doppelt). Tag antippen: Einträge ansehen und ändern.",
+  fs:
+    "Alle Fahrten zu Kunden werden gleichmässig auf die Kunden mit Fahrt verteilt. Intern, Kunden ohne Fahrt und Kurzfahrten unter " +
+    ABS +
+    " Minuten (in der Arbeitszeit enthalten) zählen nicht. Im Kundenrapport steht dann «Fahrt (anteilig)». Die Anteile passen sich an, wenn sich Einträge ändern.",
+  nach: "Zuklappen = wieder die ganze Woche. Stichworte ab dem ersten gewählten Tag kommen mit.",
+  kunden:
+    "Antippen öffnet den Kunden: Stichworte, Adresse, Rückfahrt und Rapport als PDF. Kunden ohne Eintrag in dieser Woche findest du über die Suche.",
+  rap: "Die Kundenrapporte (mit Logo und Unterschriftszeilen) gehen ans Büro. Einen einzelnen Kunden druckst du in der Liste oben. Die Wochenübersicht ist nur für dich: Tab «Woche».",
+  bk: "Alle Daten liegen nur auf diesem Handy. Eine Sicherung enthält Kunden, Zeiten, Stichworte und Einstellungen. Bewahre sie ausserhalb des Handys auf, zum Beispiel per «Teilen» an dich selbst.",
+  inst: "Als App startet Rapport ohne Adressleiste, auch ohne Empfang, und der Speicher bleibt dauerhaft erhalten.",
+  intern:
+    "Eigene Firma, nicht verrechenbar. Bekommt einen Beschrieb pro Eintrag, ein eigenes Total «Intern» und steht bei der Kundenwahl zuvorderst.",
+  logo: "Erscheint oben rechts auf dem Einzelausdruck eines Kunden. Das Bild wird verkleinert gespeichert.",
+  store:
+    "Die Anzeige ist eine Schätzung. Die wirkliche Grenze hängt vom Browser ab. Alte Jahre lassen sich hier löschen, sobald es welche gibt.",
+  diag: "Bei einem Problem diesen Text kopieren und mitschicken. Er enthält keine Namen und keine Zeiten.",
+  sign:
+    "Der Kunde unterschreibt mit dem Finger auf dem Handy. Danach ist sein Rapport für diesen Tag fest: nichts lässt sich mehr ändern, bis du die Unterschrift aufhebst. Sie steht im PDF und in der Sicherung.",
+  close:
+    "Die Liste zeigt, was am Tag noch zu prüfen ist. Jeder Punkt hat einen Knopf, der direkt dorthin führt. Nichts davon ist Pflicht.",
+};
+// «?»-Knopf und aufgeklappter Text. k muss in HELP stehen.
+const hq = (k) =>
+    `<button type="button" class="hq" data-act="help" data-k="${k}" aria-expanded="${helpOpen === k}" aria-label="Hilfe">?</button>`,
+  ht = (k) => (helpOpen === k ? `<div class="hlp" role="note">${esc(HELP[k])}</div>` : "");
+
 // Name eines Eintrags für die Warnung bei einer Überschneidung (seit v66): «Moser», «Fahrt Moser», «Pause»
 function ovName(e) {
   const n = e.c ? baseOf(e.c) : "";
@@ -3313,7 +3954,15 @@ function timeline(days, list) {
               .join("")}</div>${fsBlock(x.dt)}</details>`
           : "</div>"
       }${
-        x.gaps.length ? `<div class="tl-i">${x.gaps.map((g) => "Lücke " + hm(g[0]) + "–" + hm(g[1])).join(" · ")}</div>` : ""
+        x.gaps.length
+          ? `<div class="tl-i">${x.gaps
+              .map((g) =>
+                list
+                  ? `<button type="button" class="gp" data-act="gapgo" data-d="${esc(x.dt)}" data-s="${hm(g[0])}" data-e="${hm(g[1])}" data-c="${esc((g[2] && g[2].c) || "")}">Lücke ${hm(g[0])}–${hm(g[1])} eintragen</button>`
+                  : "Lücke " + hm(g[0]) + "–" + hm(g[1]),
+              )
+              .join(list ? "" : " · ")}</div>`
+          : ""
       }`,
   ).join("")}${
     list
@@ -3337,9 +3986,9 @@ function fsBlock(d) {
     : "";
   const run = S.running && S.running.d === d ? '<div class="mut" style="font-size:.8rem;margin-top:6px">Die laufende Tätigkeit ist erst nach dem Stopp dabei.</div>' : "";
   if (on)
-    return `<div class="fs"><b>Fahrt auf Kunden verteilt</b>${lst || '<div class="mut">Im Moment nicht möglich: weniger als zwei Kunden mit Fahrt an diesem Tag.</div>'}<div class="mut" style="font-size:.8rem;margin-top:6px">Im Kundenrapport steht die Fahrt «anteilig» ohne Uhrzeit. Liste und Zeitleiste zeigen weiter die echten Fahrten. Die Anteile passen sich an, wenn sich die Einträge ändern.</div>${run}<button class="sec" style="width:100%;margin-top:8px" data-act="fsoff" data-d="${esc(d)}">Aufteilung aufheben</button></div>`;
+    return `<div class="fs"><b>Fahrt auf Kunden verteilt</b>${lst || '<div class="mut">Im Moment nicht möglich: weniger als zwei Kunden mit Fahrt an diesem Tag.</div>'}<div class="mut" style="font-size:.8rem;margin-top:6px">Im Kundenrapport: «Fahrt (anteilig)». Liste und Zeitleiste bleiben echt. ${hq("fs")}</div>${ht("fs")}${run}<button class="sec" style="width:100%;margin-top:8px" data-act="fsoff" data-d="${esc(d)}">Aufteilung aufheben</button></div>`;
   if (fsOpen === d)
-    return `<div class="fs"><b>Fahrt gleichmässig verteilen</b><div class="mut" style="margin-top:4px">Alle Fahrten zu Kunden: ${fmt(p.H)}${p.K ? " · " + km(p.K) : ""}. Sie werden auf die Kunden mit Fahrt an diesem Tag verteilt. Interne Kunden, Kunden ohne Fahrt und kurze Fahrten unter ${ABS} Minuten (in der Arbeitszeit enthalten) zählen nicht.</div>${lst}${run}<div class="two"><button class="pri" data-act="fsdo" data-d="${esc(d)}">Aufteilen</button><button class="sec" data-act="fscancel">Abbrechen</button></div></div>`;
+    return `<div class="fs"><b>Fahrt gleichmässig verteilen</b><div class="mut" style="margin-top:4px">Alle Kundenfahrten: ${fmt(p.H)}${p.K ? " · " + km(p.K) : ""}. Gleichmässig auf Kunden mit Fahrt. ${hq("fs")}</div>${ht("fs")}${lst}${run}<div class="two"><button class="pri" data-act="fsdo" data-d="${esc(d)}">Aufteilen</button><button class="sec" data-act="fscancel">Abbrechen</button></div></div>`;
   return `<button class="sec" style="width:100%;margin-top:10px" data-act="fsopen" data-d="${esc(d)}">Fahrt auf Kunden verteilen</button>`;
 }
 
@@ -3354,11 +4003,11 @@ function dayCard(es) {
   // Überschneidungen sind ein Fehler in den Zeiten: rote Leiste mit einem Knopf je Tag (seit v66)
   const ovw = st.ov
     ? `<div class="ovw" role="alert"><b>⚠ ${st.ov} ${st.ov === 1 ? "Überschneidung" : "Überschneidungen"}</b><span>Die Zeit zählt doppelt. Von/Bis prüfen:</span><span class="ovd">${st.ovDays
-        .map((x) => `<button type="button" class="ovb" data-act="ovgo" data-d="${esc(x)}">${esc(fd(x))}</button>`)
+        .map((x) => `<button type="button" class="ovb" data-act="dayopen" data-d="${esc(x)}">${esc(fd(x))}</button>`)
         .join("")}</span></div>`
     : "";
   return k.length
-    ? `<div class="card"><h2>Tage</h2>${ovw}${parts.length ? `<div class="mut" style="font-size:.8rem;margin:-4px 0 8px">Rot markiert: ${parts.join(" · ")}</div>` : ""}${timeline(
+    ? `<div class="card"><h2>Tage ${hq("tage")}</h2>${ht("tage")}${ovw}${parts.length ? `<div class="mut" style="font-size:.8rem;margin:-4px 0 8px">Rot markiert: ${parts.join(" · ")}</div>` : ""}${timeline(
         k.map((x) => [fd(x), d[x], d[x], x]),
         1,
       )}</div>`
@@ -3411,8 +4060,55 @@ const curAct = (t, d) => {
 };
 
 // Die drei grossen Knöpfe Arbeit, Fahrt, Pause. Sie gelten für den gewählten Kunden (S.sel)
+// Kunde gewählt und sein Rapport von heute noch nicht unterschrieben? Sonst sind die Knöpfe gesperrt
+const selOk = () => !!S.sel && !sgHas(today(), S.sel);
 const bigButtons = () =>
-  `<div class="big big3"><button class="${curAct("A")}" data-act="startA" ${S.sel ? "" : "disabled"}>Arbeit</button><button class="${curAct("F")}" data-act="startF" ${S.sel ? "" : "disabled"}>Fahrt</button><button class="${curAct("P")}" data-act="pause">Pause</button></div>`;
+  `<div class="big big3"><button class="${curAct("A")}" data-act="startA" ${selOk() ? "" : "disabled"}>Arbeit</button><button class="${curAct("F")}" data-act="startF" ${selOk() ? "" : "disabled"}>Fahrt</button><button class="${curAct("P")}" data-act="pause">Pause</button></div>`;
+
+// Tag abschliessen (seit v67): Prüfliste für heute. Jeder Punkt hat einen Knopf, der zur Lösung führt. Nichts ist Pflicht.
+// Zustand je Punkt: ok = ✓, warn = ⚠ (etwas ist zu prüfen), inf = Hinweis
+function dayClose() {
+  const d = today(),
+    te = S.entries.filter((e) => e.d === d);
+  if (!te.length && !S.running) return "";
+  if (!cdOpen) return `<button class="sec" style="width:100%;margin-top:8px" data-act="cdopen">Tag abschliessen</button>`;
+  const t = tlData(te),
+    st = bkState(),
+    rows = [],
+    add = (z, txt, btn) => rows.push({ z, txt, btn: btn || "" }),
+    go = (lab, fs) =>
+      `<button class="sec sb" data-act="dayopen" data-d="${d}"${fs ? ' data-fs="1"' : ""}>${lab}</button>`,
+    pl = (n, e, m) => n + " " + (n === 1 ? e : m);
+  if (S.running)
+    add("warn", "Läuft noch: " + esc(typeName(S.running)) + (S.running.c ? " · " + esc(baseOf(S.running.c)) : ""), '<button class="sec sb" data-act="stop">Stopp</button>');
+  else add("ok", "Nichts läuft.");
+  if (t.ov.length) add("warn", pl(t.ov.length, "Überschneidung", "Überschneidungen"), go("Ansehen"));
+  else add("ok", "Keine Überschneidung.");
+  if (t.gaps.length) add("warn", pl(t.gaps.length, "Lücke", "Lücken"), go("Ansehen"));
+  else add("ok", "Keine Lücke.");
+  // Nur wenn die App schon mit Unterschriften benutzt wird: Kunden von heute ohne Unterschrift
+  const us = [...new Set(te.filter((e) => e.c && !isInt(e.c)).map((e) => baseOf(e.c)))].filter((b) => !sgHas(d, b));
+  if (us.length && (S.wsig.length || Object.keys(S.sg).length))
+    add(
+      "inf",
+      pl(us.length, "Kunde", "Kunden") + " heute ohne Unterschrift",
+      us.length === 1 ? `<button class="sec sb" data-act="finish" data-c="${esc(us[0])}">Ansehen</button>` : '<button class="sec sb" data-act="tab" data-v="k">Kunden</button>',
+    );
+  if (S.fs[d]) add("ok", "Fahrt ist auf Kunden verteilt.");
+  else if (fsPlan(d)) add("warn", "Fahrt noch nicht auf Kunden verteilt.", go("Verteilen", 1));
+  const op = openPendBy(),
+    np = [...new Set(te.filter((e) => e.c).map((e) => baseOf(e.c)))].reduce((a, c) => a + (op[c] || 0), 0);
+  if (np) add("inf", pl(np, "offene Pendenz", "offene Pendenzen") + " bei heutigen Kunden", '<button class="sec sb" data-act="tab" data-v="k">Ansehen</button>');
+  if (st.days === 0) add("ok", "Heute gesichert.");
+  else add("inf", esc(bkText()), canShareFile() ? '<button class="sec sb" data-act="bshare">Teilen</button>' : '<button class="sec sb" data-act="tobk">Sichern</button>');
+  const bad = rows.filter((r) => r.z === "warn").length;
+  return `<div class="card" id="cd"><h2>Tag abschliessen ${hq("close")}</h2>${ht("close")}<div class="mut" style="margin-bottom:4px">${bad ? "Noch zu prüfen: " + bad : "Alles in Ordnung."}</div>${rows
+    .map(
+      (r) =>
+        `<div class="ck ${r.z}"><span class="ck-i" aria-hidden="true">${r.z === "ok" ? "✓" : r.z === "warn" ? "⚠" : "•"}</span><span class="ck-t">${r.txt}</span>${r.btn}</div>`,
+    )
+    .join("")}<button class="sec" style="width:100%;margin-top:8px" data-act="cdclose">Schliessen</button></div>`;
+}
 
 function viewEntry() {
   const r = S.running,
@@ -3422,7 +4118,7 @@ function viewEntry() {
     others = S.customers.filter((c) => !isInt(c) && !quick.includes(c)).sort(lc);
   const chip = custChip;
   kcBuild(monday(today()));
-  let h = '<div class="card"><h2>Kunde</h2>';
+  let h = `<div class="card"><h2>Kunde ${hq("jetzt")}</h2>${ht("jetzt")}`;
   if (ints.length) h += `<div class="chips">${ints.map(chip).join("")}</div>`;
   if (quick.length) h += `<label>Zuletzt</label><div class="kgrid">${quick.map(custTile).join("")}</div>`;
   if (S.customers.length || S.archived.length)
@@ -3435,12 +4131,14 @@ function viewEntry() {
   h += `<details id="nc" style="margin-top:8px" ${nco ? "open" : ""}><summary>Neuer Kunde</summary>${newCust("q", ncp)}</details>`;
   // Läuft eine Tätigkeit, stehen die drei Knöpfe oben in der gelben Karte (runCard), sonst hier unter der Kundenwahl
   if (!r) h += bigButtons();
-  h += `<details ${r && r.t === "Z" ? "open" : ""}><summary><b>Weitere Tätigkeiten</b></summary><div class="chips extra-actions" style="margin-top:8px">${EXTRA.map((x) => `<button class="chip${cur("Z", x)}" data-act="startZ" data-detail="${esc(x)}" ${S.sel ? "" : "disabled"}>${esc(x)}</button>`).join("")}</div></details></div>`;
+  if (S.sel && sgHas(today(), S.sel)) h += `<div class="mut" style="margin-top:6px">✓ Rapport von heute ist unterschrieben. Bitte anderen Kunden wählen.</div>`;
+  h += `<details ${r && r.t === "Z" ? "open" : ""}><summary><b>Weitere Tätigkeiten</b></summary><div class="chips extra-actions" style="margin-top:8px">${EXTRA.map((x) => `<button class="chip${cur("Z", x)}" data-act="startZ" data-detail="${esc(x)}" ${selOk() ? "" : "disabled"}>${esc(x)}</button>`).join("")}</div></details></div>`;
   const te = S.entries.filter((e) => e.d === today());
   if (te.length)
     h += `<button class="sec strip" data-act="totoday"><span>Heute ${fmt(sum(te))}${kmSum(te) ? " · " + km(kmSum(te)) : ""}</span><span>Ansehen ›</span></button>`;
+  h += dayClose();
   if (!r && S.sel)
-    h += `<div class="card"><b>${esc(S.sel)}</b>${quickNote(S.sel, monday(today()))}<button class="sec" style="width:100%;margin-top:10px" data-act="gonach">Zeit nachtragen für ${esc(baseOf(S.sel))}</button></div>`;
+    h += `<div class="card"><b>${esc(S.sel)}</b>${sgHas(today(), S.sel) ? '<div class="mut" style="margin-top:6px">✓ Heute unterschrieben</div>' : quickNote(S.sel, monday(today()))}<button class="sec" style="width:100%;margin-top:10px" data-act="gonach">Zeit nachtragen für ${esc(baseOf(S.sel))}</button></div>`;
   return h;
 }
 
@@ -3463,7 +4161,7 @@ function mChips(sel, q) {
     l.map((c) => mChip(c, sel)).join("") +
     ar.map((c) => arChip(c, "munc")).join("") +
     (q && q.trim() && !custFind(q).length && !ar.length
-      ? '<span class="mut">Kein Kunde gefunden. Neue Kunden legst du im Tab «Jetzt» an.</span>'
+      ? '<span class="mut">Kein Kunde gefunden. Anlegen im Tab «Jetzt».</span>'
       : "")
   );
 }
@@ -3498,7 +4196,7 @@ function nachForm() {
     (mlast ? `<div class="mut" style="margin-top:6px">✓ ${esc(mlast)}</div>` : "") +
     `<label>Kunde</label><input id="m_c" type="hidden" value="${esc(mc)}"><div id="m_r" class="chips">${mChips(mc, "")}</div><input id="m_q" type="search" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Kunde suchen: Name oder Ort …" style="margin-top:8px">` +
     `<label>Datum</label><input id="m_d" type="date" value="${dd}" aria-label="Datum">` +
-    `<div class="two"><div><label>Von</label><input id="m_s" type="time" value="${(mf && mf.s) || ""}" aria-label="Von"></div><div><label>Bis</label><input id="m_e" type="time" data-me="1" aria-label="Bis"></div></div>` +
+    `<div class="two"><div><label>Von</label><input id="m_s" type="time" value="${(mf && mf.s) || ""}" aria-label="Von"></div><div><label>Bis</label><input id="m_e" type="time" data-me="1" value="${(mf && mf.e) || ""}" aria-label="Bis"></div></div>` +
     `<div class="two"><div><label>Art</label><select id="m_t" aria-label="Art"><option value="A">Arbeit</option><option value="F">Fahrt</option><option value="Z">Zusatzarbeit</option><option value="P">Pause</option></select></div><div class="m-f" hidden><label>Kilometer</label><input id="m_km" type="number" inputmode="decimal" min="0" step="any"></div></div>` +
     `<label class="an m-f" hidden><input id="m_a" type="checkbox"> mit Anhänger</label>` +
     `<div id="m_dd" ${isInt(mc) ? "" : "hidden"}><label>Beschrieb</label><input id="m_detail" data-me="1" enterkeyhint="done" placeholder="Was wurde gemacht?"></div>` +
@@ -3590,12 +4288,12 @@ function weekIssues(es) {
 
 // Karte «Rapporte» im Tab «Kunden»: die Kundenrapporte (fürs Büro) und der Rapport als Text, für alle Kunden der Woche
 function rapCard() {
-  return `<div class="card" id="rap"><h2>Rapporte aller Kunden</h2><div class="pdfbtns"><button class="pri" data-act="pdfa">${pdfDays.length ? "Nachlieferung Kundenrapporte" : "Kundenrapporte als PDF"}</button><div class="add"><button class="sec" data-act="exp" data-c="*">Rapport als Text</button></div></div><div class="mut" style="font-size:.8rem;margin-top:6px">Die Kundenrapporte (mit Logo und Unterschrift) gehen ans Büro. Einen einzelnen Kunden öffnest du in der Liste oben. Die Wochenübersicht für dich steht im Tab «Woche».</div>${dayPick()}${S.running ? '<div class="mut" style="font-size:.8rem;margin-top:6px">Die laufende Tätigkeit zählt erst nach dem Stoppen zum Wochentotal.</div>' : ""}${S.worker ? "" : '<div class="mut" style="margin-top:6px">Name des Arbeiters fehlt (unter ⚙ eintragen).</div>'}</div>`;
+  return `<div class="card" id="rap"><h2>Rapporte aller Kunden ${hq("rap")}</h2>${ht("rap")}<div class="pdfbtns"><button class="pri" data-act="pdfa">${pdfDays.length ? "Nachlieferung Kundenrapporte" : "Kundenrapporte als PDF"}</button><div class="add"><button class="sec" data-act="exp" data-c="*">Rapport als Text</button></div></div>${dayPick()}${S.running ? '<div class="mut" style="font-size:.8rem;margin-top:6px">Laufendes zählt erst nach «Stopp».</div>' : ""}${S.worker ? "" : '<div class="mut" style="margin-top:6px">Name des Arbeiters fehlt (unter ⚙ eintragen).</div>'}</div>`;
 }
 
 // Karte «Wochenübersicht» im Tab «Woche»: das PDF für dich, alle Tage und Kunden der Woche
 function weekCard() {
-  return `<div class="card" id="wrap"><h2>Wochenübersicht</h2><button class="sec" style="width:100%" data-act="pdfw">Wochenübersicht als PDF</button><div class="mut" style="font-size:.8rem;margin-top:6px">Für dich, nicht fürs Büro. Die Rapporte der Kunden stehen im Tab «Kunden».</div>${S.running ? '<div class="mut" style="font-size:.8rem;margin-top:6px">Die laufende Tätigkeit zählt erst nach dem Stoppen zum Wochentotal.</div>' : ""}</div>`;
+  return `<div class="card" id="wrap"><h2>Wochenübersicht</h2><button class="sec" style="width:100%" data-act="pdfw">Wochenübersicht als PDF</button><div class="mut" style="font-size:.8rem;margin-top:6px">Nur für dich. Rapporte fürs Büro: Tab «Kunden».</div>${S.running ? '<div class="mut" style="font-size:.8rem;margin-top:6px">Laufendes zählt erst nach «Stopp».</div>' : ""}</div>`;
 }
 
 // Text-Export zum Kopieren (aus «Rapport als Text»)
@@ -3627,7 +4325,7 @@ const lastOut = (g) =>
 function backForm(g) {
   const f = lastOut(g);
   return (
-    `<details class="bk" style="margin-top:14px"><summary><b>Rückfahrt eintragen</b></summary><div class="mut" style="font-size:.85rem;margin-top:6px">Beendet die laufende Arbeit bei diesem Kunden und trägt die Rückfahrt ab jetzt ein. So ist der Rapport vor der Unterschrift vollständig.</div>` +
+    `<details class="bk" style="margin-top:14px"><summary><b>Rückfahrt eintragen</b></summary><div class="mut" style="font-size:.85rem;margin-top:6px">Beendet die Arbeit, trägt die Rückfahrt ab jetzt ein.</div>` +
     (f
       ? `<button class="sec" style="width:100%;margin-top:8px" data-act="backsame" data-c="${esc(g)}">Wie Hinfahrt: ${durMin(f)} min${f.km ? " · " + km(f.km) : ""}${f.a ? " · Anhänger" : ""}</button>`
       : "") +
@@ -3656,6 +4354,7 @@ function custBody(g, ge) {
       })
       .join("") +
     (!isInt(g) && S.running && S.running.c && baseOf(S.running.c) === g ? backForm(g) : "") +
+    sgRows(g, ge) +
     `<button class="sec" style="width:100%;margin:14px 0 6px" data-act="pdfk" data-c="${esc(g)}">Wochenrapport ${esc(g)} als PDF</button>`
   );
 }
@@ -3710,7 +4409,7 @@ function viewKunden() {
     ar = (g) => !S.customers.some((c) => baseOf(c) === g) && S.archived.some((c) => baseOf(c) === g),
     vis = (g) => cOpen === g || (kcq ? nm(g).includes(kcq) : wb.has(g));
   let h = weekNav() + pendCard() + doneCard();
-  h += `<div class="card"><h2>Kunden</h2>${nw ? `<input id="kcsearch" type="search" autocomplete="off" enterkeyhint="search" placeholder="Kunde suchen …" value="${esc(kcq)}" style="margin-bottom:6px"><div class="mut" style="font-size:.8rem;margin-bottom:6px">Hier stehen die Kunden dieser Woche. Alle anderen findest du über die Suche.</div>` : ""}`;
+  h += `<div class="card"><h2>Kunden ${hq("kunden")}</h2>${ht("kunden")}${nw ? `<input id="kcsearch" type="search" autocomplete="off" enterkeyhint="search" placeholder="Kunde suchen …" value="${esc(kcq)}" style="margin-bottom:6px"><div class="mut" style="font-size:.8rem;margin-bottom:6px">Diese Woche. Andere Kunden: Suche.</div>` : ""}`;
   h += bases
     .map((g) => {
       const ge = es.filter((e) => e.c && baseOf(e.c) === g),
@@ -3718,8 +4417,8 @@ function viewKunden() {
       return `<details class="cd" data-c="${esc(g)}" data-n="${esc(nm(g))}" data-w="${wb.has(g) ? 1 : 0}" ${cOpen === g ? "open" : ""}${hide ? " hidden" : ""}><summary class="li"><span>${dotsOf(g, es)}${esc(g)}${isInt(g) ? ' <small class="mut">intern</small>' : ""}${ar(g) ? ' <small class="mut">archiviert</small>' : ""}${op[g] ? ` <small class="mut">· ${op[g]} offen</small>` : ""}</span><span class="mut" style="flex:0 0 auto">${kmSum(ge) ? km(kmSum(ge)) : ""}</span><b style="flex:0 0 auto">${ge.length ? fmt(sum(ge)) : ""}</b></summary>${cOpen === g ? '<div class="cb">' + custBody(g, ge) + "</div>" : ""}</details>`;
     })
     .join("");
-  if (!bases.length) h += '<p class="mut">Noch kein Kunde. Neue Kunden legst du im Tab «Jetzt» an.</p>';
-  else h += `<p id="kcnone" class="mut" ${bases.some(vis) ? "hidden" : ""}>${kcq ? "Kein Kunde gefunden." : "In dieser Woche keine Kunden. Andere Kunden über die Suche."}</p>`;
+  if (!bases.length) h += '<p class="mut">Noch kein Kunde. Anlegen im Tab «Jetzt».</p>';
+  else h += `<p id="kcnone" class="mut" ${bases.some(vis) ? "hidden" : ""}>${kcq ? "Kein Kunde gefunden." : "Diese Woche keine Kunden. Andere: Suche."}</p>`;
   h += "</div>";
   return h + rapCard() + expCard() + kvBlock();
 }
@@ -3748,7 +4447,7 @@ function dayPick() {
           .sort()
           .map((d) => `<button class="chip${pdfDays.includes(d) ? " on" : ""}" data-act="pdfday" data-d="${d}" aria-pressed="${pdfDays.includes(d)}">${fd(d)}</button>`)
           .join("")}</div>` +
-        `<div class="mut" style="font-size:.8rem;margin-top:6px">Die neuen Tage antippen, dann «Nachlieferung Kundenrapporte». Zuklappen = wieder ganze Woche. Stichworte ab dem ersten gewählten Tag kommen mit.</div>`
+        `<div class="mut" style="font-size:.8rem;margin-top:6px">Neue Tage antippen, dann «Nachlieferung Kundenrapporte». ${hq("nach")}</div>${ht("nach")}`
       : "") +
     `</div>`
   );
@@ -3765,14 +4464,14 @@ function storeCard() {
     pct = Math.min(100, (n / LIMIT) * 100),
     ys = [...new Set(S.entries.map((e) => e.d.slice(0, 4)))].filter((y) => y < today().slice(0, 4)).sort();
   return (
-    `<div class="card"><h2>Speicher</h2><div class="mut">${S.entries.length} Zeiteinträge · ${Math.round(n / 1000)} kB belegt, geschätzt ${pct < 1 ? "unter 1" : Math.round(pct)} % von rund ${LIMIT / 1000} kB</div><div class="bar"><i style="width:${Math.max(1, pct)}%"></i></div>` +
+    `<div class="card"><h2>Speicher ${hq("store")}</h2>${ht("store")}<div class="mut">${S.entries.length} Zeiteinträge · ${Math.round(n / 1000)} kB belegt, geschätzt ${pct < 1 ? "unter 1" : Math.round(pct)} % von rund ${LIMIT / 1000} kB</div><div class="bar"><i style="width:${Math.max(1, pct)}%"></i></div>` +
     (ys.length
       ? `<label>Alte Daten löschen</label><div class="add" style="margin-top:0"><select id="cl_y" style="min-width:0" aria-label="Bis Jahr">${ys.map((y) => `<option value="${y}">alles bis Ende ${y}</option>`).join("")}</select><button class="sec bad" data-act="clean">Löschen</button></div><div class="mut" style="font-size:.8rem;margin-top:6px">Vorher eine Sicherung erstellen. Kunden und offene Pendenzen bleiben erhalten.</div>`
-      : '<div class="mut" style="font-size:.8rem;margin-top:6px">Sobald es Einträge aus früheren Jahren gibt, lassen sie sich hier jahrweise löschen.</div>') +
+      : "") +
     (lsGet(DKEY)
       ? `<label style="color:var(--bad)">Kopie der defekten Daten (${Math.round(lsGet(DKEY).length / 1000)} kB)</label><div class="add" style="margin-top:0;flex-wrap:wrap"><button class="sec sb" data-act="dshow">Als Text zeigen</button><button class="sec sb bad" data-act="ddel">Kopie löschen</button></div><div class="mut" style="font-size:.8rem;margin-top:6px">Beim Laden waren Einträge fehlerhaft. Die Kopie enthält die Daten von vorher. «Als Text zeigen» stellt sie ins Feld «Sicherungstext».</div>`
       : "") +
-    '<div class="mut" style="font-size:.8rem;margin-top:6px">Die Anzeige ist eine Schätzung. Die wirkliche Grenze hängt vom Browser ab.</div></div>'
+    "</div>"
   );
 }
 
@@ -3830,6 +4529,35 @@ function saveBackupFile() {
   bkMark();
 }
 
+// Sicherung teilen (seit v67): Das Betriebssystem zeigt seine Teilen-Liste (WhatsApp, Mail, Drive …), die App sendet selbst nichts.
+// Als .txt, weil Handys diese Dateiart beim Teilen zuverlässig annehmen; «Sicherung aus Datei» liest sie wieder ein.
+function canShareFile() {
+  try {
+    return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File(["x"], "t.txt", { type: "text/plain" })] }));
+  } catch (e) {
+    return false;
+  }
+}
+function shareBackup() {
+  try {
+    const f = new File([backupText()], "Rapport-Sicherung_" + today() + ".txt", { type: "text/plain" });
+    navigator.share({ files: [f], title: "Rapport-Sicherung" }).then(
+      () => {
+        bkMark();
+        render();
+      },
+      (e) => {
+        // Abbrechen ist kein Fehler; sonst gibt es die Datei zum Speichern
+        if (!e || e.name !== "AbortError") saveBackupFile();
+        render();
+      },
+    );
+  } catch (e) {
+    saveBackupFile();
+    render();
+  }
+}
+
 // Kunde endgültig löschen: gleicher Name? (Gross/Klein, doppelte Leerzeichen und Leerzeichen am Rand zählen nicht)
 const sameName = (a, b) => String(a).toLowerCase().replace(/\s+/g, " ").trim() === String(b).toLowerCase().replace(/\s+/g, " ").trim();
 const dlOk = () => !!dl && dl.backed && sameName(dl.typed, dl.c);
@@ -3869,7 +4597,7 @@ function kvBlock() {
         .join("") || '<p class="mut">Keine aktiven Kunden.</p>'
     }${
       S.archived.length
-        ? '<label style="margin-top:14px">Archivierte Kunden</label><div class="mut" style="font-size:.8rem">Endgültig löschen geht nur hier. Dabei gehen alle Zeiten und Stichworte des Kunden verloren. Wer nur nicht mehr angezeigt werden soll, bleibt archiviert.</div>' +
+        ? '<label style="margin-top:14px">Archivierte Kunden</label><div class="mut" style="font-size:.8rem">Löscht den Kunden samt Zeiten und Stichworten. Nicht rückgängig.</div>' +
           [...S.archived]
             .sort(lc)
             .map(
@@ -3885,9 +4613,9 @@ function kvBlock() {
 // Baut den Tab ⚙ (Einstellungen): Sicherung zuerst, dann Einstellungen
 function viewSettings() {
   return (
-    `<div class="card" id="bkc"><h2>Datensicherung</h2>${(() => { const st = bkState(); return `<div style="margin-bottom:6px;${st.warn ? "font-weight:700;color:var(--bad)" : "color:var(--mut)"}">${esc(bkText())}</div>`; })()}<p class="mut">Sichert alle Kunden, Zeiten, Stichworte und Einstellungen. Die Datei oder den Text ausserhalb des Handys aufbewahren.</p><div class="add" style="flex-wrap:wrap;margin-top:0"><button class="sec" data-act="bfile">Sicherung als Datei</button><button class="sec" data-act="backup">Sicherung als Text</button></div><label style="margin-top:14px">Wiederherstellen</label><div class="add" style="margin-top:4px"><label class="fbtn">Sicherung aus Datei<input type="file" data-f="bload" accept=".json,.txt,application/json,text/plain" class="vh" aria-label="Sicherung laden"></label></div><div class="mut" style="font-size:.8rem;margin-top:6px">Oder den Sicherungstext hier einfügen:</div><textarea id="backuptext" style="margin-top:6px" placeholder="Sicherungstext"></textarea><button class="sec" style="margin-top:6px" data-act="restore">Sicherung einlesen</button></div>` +
+    `<div class="card" id="bkc"><h2>Datensicherung ${hq("bk")}</h2>${ht("bk")}${(() => { const st = bkState(); return `<div style="margin-bottom:6px;${st.warn ? "font-weight:700;color:var(--bad)" : "color:var(--mut)"}">${esc(bkText())}</div>`; })()}<div class="add" style="flex-wrap:wrap;margin-top:0">${canShareFile() ? '<button class="pri" data-act="bshare">Sicherung teilen</button>' : ""}<button class="sec" data-act="bfile">Sicherung als Datei</button><button class="sec" data-act="backup">Sicherung als Text</button></div><label style="margin-top:14px">Wiederherstellen</label><div class="add" style="margin-top:4px"><label class="fbtn">Sicherung aus Datei<input type="file" data-f="bload" accept=".json,.txt,application/json,text/plain" class="vh" aria-label="Sicherung laden"></label></div><div class="mut" style="font-size:.8rem;margin-top:6px">Oder den Sicherungstext hier einfügen:</div><textarea id="backuptext" style="margin-top:6px" placeholder="Sicherungstext"></textarea><button class="sec" style="margin-top:6px" data-act="restore">Sicherung einlesen</button></div>` +
 installCard() +
-    `<div class="card"><h2>Einstellungen</h2><label>Arbeiter (erscheint auf dem Rapport)</label><input data-f="worker" autocapitalize="words" autocomplete="off" value="${esc(S.worker || "")}" placeholder="Name oder Kürzel"><label style="margin-top:14px">Interne Arbeit (eigene Firma, nicht verrechenbar)</label>${S.intern.map((x) => `<span class="cx">${esc(x)}<button class="x" data-act="intdel" data-c="${esc(x)}" aria-label="Entfernen">×</button></span>`).join("") || '<div class="mut">Noch nichts markiert.</div>'}<input data-f="intadd" list="dli" autocomplete="off" autocapitalize="words" placeholder="Name eingeben oder wählen …" style="margin-top:6px"><datalist id="dli">${[
+    `<div class="card"><h2>Einstellungen</h2><label>Arbeiter (erscheint auf dem Rapport)</label><input data-f="worker" autocapitalize="words" autocomplete="off" value="${esc(S.worker || "")}" placeholder="Name oder Kürzel"><label style="margin-top:14px">Meine Unterschrift ${hq("sign")}</label>${ht("sign")}${wsigBox()}<label style="margin-top:14px">Interne Arbeit (eigene Firma, nicht verrechenbar) ${hq("intern")}</label>${ht("intern")}${S.intern.map((x) => `<span class="cx">${esc(x)}<button class="x" data-act="intdel" data-c="${esc(x)}" aria-label="Entfernen">×</button></span>`).join("") || '<div class="mut">Noch nichts markiert.</div>'}<input data-f="intadd" list="dli" autocomplete="off" autocapitalize="words" placeholder="Name eingeben oder wählen …" style="margin-top:6px"><datalist id="dli">${[
       ...new Set(S.customers.map(baseOf)),
     ]
       .filter((x) => !isInt(x))
@@ -3895,7 +4623,7 @@ installCard() +
       .map((x) => `<option value="${esc(x)}">`)
       .join(
         "",
-      )}</datalist><div class="mut" style="margin-top:6px">Bekommt einen Beschrieb pro Eintrag, ein eigenes Total «Intern» und steht bei der Kundenwahl zuvorderst.</div><label style="margin-top:14px">Firmenlogo für den Rapport zum Unterschreiben</label>${
+      )}</datalist><label style="margin-top:14px">Firmenlogo für den Rapport zum Unterschreiben ${hq("logo")}</label>${ht("logo")}${
       S.logo
         ? `<div style="display:flex;align-items:center;gap:10px"><img src="${esc(S.logo)}" alt="Logo" style="max-height:56px;max-width:60%;background:#fff;border:1px solid var(--bd);border-radius:6px;padding:4px"><button class="sec sb bad" data-act="logodel">Entfernen</button></div><label>Grösse auf dem Rapport</label><select data-f="logosz">${[
             ["s", "Klein (18 mm hoch)"],
@@ -3907,9 +4635,9 @@ installCard() +
             )
             .join("")}</select>`
         : ""
-    }<label class="fbtn" style="margin-top:8px">${S.logo ? "Logo wechseln" : "Logo wählen"}<input type="file" data-f="logo" accept="image/*" class="vh" aria-label="Logo wählen"></label><div class="mut" style="font-size:.8rem;margin-top:6px">Erscheint oben rechts auf dem Einzelausdruck eines Kunden. Das Bild wird verkleinert gespeichert.</div></div>` +
+    }<label class="fbtn" style="margin-top:8px">${S.logo ? "Logo wechseln" : "Logo wählen"}<input type="file" data-f="logo" accept="image/*" class="vh" aria-label="Logo wählen"></label></div>` +
     storeCard() +
-    `<div class="card"><h2>Version und Diagnose</h2><div class="mut" style="margin-bottom:6px">Bei einem Problem diesen Text kopieren und mitschicken. Er enthält keine Namen und keine Zeiten.</div><textarea id="diag" readonly rows="8" style="font-size:.8rem" aria-label="Diagnose">${esc(diagText())}</textarea><div class="add" style="margin-top:8px"><button class="sec" data-act="diag">Diagnose kopieren</button></div></div>`
+    `<div class="card"><h2>Version und Diagnose ${hq("diag")}</h2>${ht("diag")}<textarea id="diag" readonly rows="8" style="font-size:.8rem" aria-label="Diagnose">${esc(diagText())}</textarea><div class="add" style="margin-top:8px"><button class="sec" data-act="diag">Diagnose kopieren</button></div></div>`
   );
 }
 
@@ -4020,11 +4748,23 @@ function sheet(b, w, single) {
   const table = all.length
       ? `<h3>Zeiterfassung</h3><table><tr><th>Tag</th>${ml ? "<th>Standort</th>" : ""}<th>Arbeiten</th>${multi ? "<th>Arbeiter</th>" : ""}${hk ? '<th class="n">km</th>' : ""}<th>Zeit</th><th class="n">Std.</th></tr>${rows}${tot("Gesamt", all, "gt")}</table>`
       : "";
-  const sg = single && b && !isInt(b),
+  const sgc = single && b && !isInt(b),
+    sgd = days.filter((x) => b && S.sg[x + "|" + b]),
+    allS = sgd.length > 0 && sgd.length === days.length,
+    sg = sgc && !allS,
+    // Unterschriebene Tage: Datum, Zeichnung des Kunden und des Arbeiters (Block im Text, nicht in der festen Fusszeile)
+    sgb = sgd.length
+      ? `<div class="sgs">${sgd
+          .map((x) => {
+            const v = S.sg[x + "|" + b];
+            return `<div class="sgrow"><div><div class="sgc">${esc(sgTime(v.t))}</div><div class="sgn1">Datum, Zeit</div></div><div><div class="sgc">${sigSvg(v.sig, "sgsv")}</div><div class="sgn1">Unterschrift Kunde</div></div><div><div class="sgc">${sigSvg(S.wsig, "sgsv")}</div><div class="sgn1">Unterschrift ${esc(nm[0] || S.worker || "Arbeiter")}</div></div></div>`;
+          })
+          .join("")}</div>`
+      : "",
     sig = sg
       ? `<div class="ft"><div class="sig"><div>Ort, Datum</div><div>Unterschrift Kunde</div><div>Unterschrift ${esc(nm[0] || S.worker || "Arbeiter")}</div></div></div>`
       : "";
-  const body = `${single && S.logo ? `<div class="lh"><div><h1>${ttl}</h1><div class="hd">${hd}</div></div><img class="lg" src="${esc(S.logo)}" alt="" style="max-height:${LOGO_H[S.logoSz] || LOGO_H.m}mm;max-width:${(LOGO_H[S.logoSz] || LOGO_H.m) * 3}mm"></div>` : `<h1>${ttl}</h1><div class="hd">${hd}</div>`}${grp("a", "Ausgeführte Arbeiten")}${table}<div class="tail">${grp("m", "Material")}${grp("p", "Pendenzen")}${all.length && sg ? `<p class="fn">${FN}</p>` : ""}</div>`;
+  const body = `${single && S.logo ? `<div class="lh"><div><h1>${ttl}</h1><div class="hd">${hd}</div></div><img class="lg" src="${esc(S.logo)}" alt="" style="max-height:${LOGO_H[S.logoSz] || LOGO_H.m}mm;max-width:${(LOGO_H[S.logoSz] || LOGO_H.m) * 3}mm"></div>` : `<h1>${ttl}</h1><div class="hd">${hd}</div>`}${grp("a", "Ausgeführte Arbeiten")}${table}<div class="tail">${grp("m", "Material")}${grp("p", "Pendenzen")}${all.length && sgc ? `<p class="fn">${FN}</p>` : ""}</div>${sgb}`;
   return sg
     ? `<section class="pg sgn"><table class="wrap"><tbody><tr><td>${body}</td></tr></tbody><tfoot><tr><td><div class="ftsp"></div></td></tr></tfoot></table>${sig}</section>`
     : `<section class="pg"${!single && b ? ` id="pk${weekCustomers(w).indexOf(b)}"` : ""}>${body}</section>`;
@@ -4275,9 +5015,9 @@ function render0() {
     const x = $("#bkc");
     if (x && x.scrollIntoView) x.scrollIntoView();
   }
-  if (goD) {
-    const x = $('details.tld[data-d="' + goD + '"]');
-    goD = "";
+  if (goS) {
+    const x = $(goS);
+    goS = "";
     if (x && x.scrollIntoView) x.scrollIntoView({ block: "start" });
   }
 }
@@ -4363,8 +5103,8 @@ document.addEventListener("click", (ev) => {
     mPick(c);
     return;
   }
-  if (a === "tab" || a === "tobk" || a === "totoday") {
-    tab = a === "tobk" ? "s" : a === "totoday" ? "w" : b.dataset.v;
+  if (a === "tab" || a === "tobk" || a === "totoday" || a === "dayopen") {
+    tab = a === "tobk" ? "s" : a === "totoday" || a === "dayopen" ? "w" : b.dataset.v;
     goBk = a === "tobk";
     exp = "";
     en = null;
@@ -4375,10 +5115,18 @@ document.addEventListener("click", (ev) => {
     ncOpen = false;
     ncPre = null;
     dl = null;
-    eo = dOpen = cOpen = kvq = kcq = fsOpen = "";
+    eo = dOpen = cOpen = kvq = kcq = fsOpen = helpOpen = "";
+    cdOpen = false;
     if (a === "totoday") wk = monday(today());
     // Im Tab «Woche» ist heute schon aufgeklappt
     if (tab === "w" && today() >= wk && today() <= addDays(wk, 6)) dOpen = today();
+    // Knopf mit Ziel (seit v67): einen bestimmten Tag in «Woche» öffnen und hinscrollen; data-fs = gleich die Fahrtverteilung zeigen
+    if (a === "dayopen" && okDate(b.dataset.d)) {
+      wk = monday(b.dataset.d);
+      dOpen = b.dataset.d;
+      goS = 'details.tld[data-d="' + b.dataset.d + '"]';
+      if (b.dataset.fs) fsOpen = b.dataset.d;
+    }
   } else if (a === "selc") {
     S.sel = b.dataset.c;
   } else if (a === "newfrom") {
@@ -4424,9 +5172,66 @@ document.addEventListener("click", (ev) => {
     if (i < 0) pdfDays = pdfDays.concat(d).sort();
     else pdfDays = pdfDays.filter((x) => x !== d);
     pdOpen = true;
-  } else if (a === "ovgo") {
-    // Warnung bei Überschneidung: den Tag aufklappen und hinscrollen (nur ein gültiges Datum wird übernommen)
-    if (okDate(b.dataset.d)) goD = dOpen = b.dataset.d;
+  } else if (a === "help") {
+    // «?»: Hilfetext auf- oder zuklappen (nur bekannte Schlüssel)
+    const k = b.dataset.k;
+    helpOpen = Object.prototype.hasOwnProperty.call(HELP, k) && helpOpen !== k ? k : "";
+  } else if (a === "cdopen") {
+    cdOpen = true;
+    goS = "#cd";
+  } else if (a === "cdclose") {
+    cdOpen = false;
+  } else if (a === "gapgo") {
+    // Lücke antippen: Nachtrag mit Tag, Von und Bis der Lücke und dem Kunden davor (nur gültige Werte werden übernommen)
+    const gd = b.dataset.d,
+      gs = b.dataset.s,
+      ge = b.dataset.e,
+      gc = b.dataset.c;
+    if (okDate(gd) && RT.test(gs) && RT.test(ge)) {
+      tab = "w";
+      wk = monday(gd);
+      dOpen = "";
+      mOpen = true;
+      mf = { c: S.customers.includes(gc) ? gc : S.sel, d: gd, s: gs, e: ge };
+      mlast = "";
+      goM = true;
+    }
+  } else if (a === "sgask") {
+    // Unterschreiben: Tag und Kunde kommen aus dem Knopf, geprüft wird nochmals (Eintragen erst nach dem Unterschreiben)
+    const d = b.dataset.d,
+      c = b.dataset.c,
+      why = sgWhy(d, c);
+    if (why) alert(why);
+    else sgOpen({ k: "c", d, b: c });
+    return;
+  } else if (a === "sgun") {
+    const k = sgKey(b.dataset.d, b.dataset.c),
+      v = S.sg[k];
+    if (!v || !okDate(b.dataset.d)) return;
+    if (!confirm("Unterschrift von " + b.dataset.c + " für " + fd(b.dataset.d) + " aufheben? Der Rapport lässt sich danach wieder ändern.")) return;
+    delete S.sg[k];
+    setUndo("Unterschrift aufgehoben", () => {
+      // Wurde der Rapport nach dem Aufheben geändert, stimmt die Unterschrift nicht mehr: nicht wiederherstellen
+      const es = S.entries.filter((e) => e.d === k.slice(0, 10) && e.c && baseOf(e.c) === k.slice(11));
+      if (!es.length || (v.x && sgHash(es) !== v.x)) alert("Der Rapport wurde inzwischen geändert. Die Unterschrift lässt sich nicht wiederherstellen.");
+      else S.sg[k] = v;
+    });
+  } else if (a === "wsign") {
+    sgOpen({ k: "w" });
+    return;
+  } else if (a === "wsigdel") {
+    const old = S.wsig;
+    S.wsig = [];
+    setUndo("Meine Unterschrift entfernt", () => {
+      S.wsig = old;
+    });
+  } else if (a === "wchide") {
+    try {
+      localStorage.setItem(WSKEY, "1");
+    } catch (e) {}
+  } else if (a === "bshare") {
+    shareBackup();
+    return;
   } else if (a === "pdtoggle") {
     pdOpen = !pdOpen;
     if (!pdOpen) pdfDays = []; // Zuklappen heisst: wieder die ganze Woche (seit v54)
@@ -4472,7 +5277,8 @@ document.addEventListener("click", (ev) => {
     }
   } else if (a === "tt") {
     const e = S.entries.find((x) => x.id === id);
-    if (e) {
+    if (e && sgHas(e.d, e.c)) alert(SGMSG);
+    else if (e) {
       if ((e.t === "F" || e.t === "A") && e.s !== e.e) {
         e.t = e.t === "F" ? "A" : "F";
         if (e.t === "A") {
@@ -4485,6 +5291,10 @@ document.addEventListener("click", (ev) => {
   } else if (a === "del") {
     const i = S.entries.findIndex((x) => x.id === id);
     if (i < 0) return;
+    if (sgHas(S.entries[i].d, S.entries[i].c)) {
+      alert(SGMSG);
+      return;
+    }
     const x = S.entries.splice(i, 1)[0];
     setUndo("Eintrag gelöscht", () => S.entries.push(x));
   } else if (a === "delc") {
@@ -4506,6 +5316,10 @@ document.addEventListener("click", (ev) => {
       c = t === "P" ? "" : g("c").value;
     if ((!c && t !== "P") || !d || !s || !e) {
       alert("Kunde, Datum, Von und Bis ausfüllen.");
+      return;
+    }
+    if (c && sgHas(d, c)) {
+      alert(SGMSG);
       return;
     }
     if (!spanOk(s, e)) return;
@@ -4569,6 +5383,9 @@ document.addEventListener("click", (ev) => {
       return;
     const snap = JSON.stringify(S);
     S.entries = S.entries.filter((e) => e.d > lim);
+    Object.keys(S.sg).forEach((k) => {
+      if (k.slice(0, 10) <= lim) delete S.sg[k];
+    });
     Object.keys(S.fs).forEach((k) => {
       if (k <= lim) delete S.fs[k];
     });
@@ -4609,6 +5426,10 @@ document.addEventListener("click", (ev) => {
     goC = true;
   } else if (a === "backsame" || a === "backadd") {
     const g = b.dataset.c;
+    if (sgHas(today(), g)) {
+      alert("Der Rapport von heute ist bei diesem Kunden unterschrieben und fest.");
+      return;
+    }
     let m, k, an;
     if (a === "backsame") {
       const f = lastOut(g);
@@ -4673,6 +5494,10 @@ document.addEventListener("click", (ev) => {
   } else if (a === "rmcgo") {
     const c = b.dataset.c;
     if (!dl || dl.c !== c || !dlOk() || !S.archived.includes(c)) return;
+    if (S.entries.some((e) => e.c === c && sgHas(e.d, e.c))) {
+      alert("Dieser Kunde hat unterschriebene Rapporte. Zum Löschen zuerst die Unterschriften aufheben.");
+      return;
+    }
     dl = null;
     const snap = JSON.stringify(S);
     S.customers = S.customers.filter((x) => x !== c);
@@ -4711,13 +5536,17 @@ document.addEventListener("click", (ev) => {
     return;
   } else if (a === "nadd") {
     const inp = b.closest(".add").querySelector("input");
-    if (inp.value.trim()) addItems(b.dataset.w, b.dataset.c, b.dataset.l, inp.value);
+    if (inp.value.trim()) {
+      if (sgHas(noteDay(b.dataset.w, b.dataset.c).wd || today(), b.dataset.c)) alert(SGMSG);
+      else addItems(b.dataset.w, b.dataset.c, b.dataset.l, inp.value);
+    }
   } else if (a === "ndel") {
     en = null;
     const l = getN(b.dataset.w, b.dataset.c)[b.dataset.l],
       i = +b.dataset.i;
     // Nur löschen, was es gibt: ein veralteter Index darf keinen leeren Eintrag in die Liste zurückschreiben
-    if (i >= 0 && i < l.length) {
+    if (i >= 0 && i < l.length && sgHas(nDay(l[i]), b.dataset.c)) alert(SGMSG);
+    else if (i >= 0 && i < l.length) {
       const x = l.splice(i, 1)[0];
       setUndo("Notiz gelöscht", () => l.splice(Math.min(i, l.length), 0, x));
     }
@@ -4757,11 +5586,21 @@ document.addEventListener("click", (ev) => {
       );
     }
   } else if (a === "nedit") {
-    en = { w: b.dataset.w, c: b.dataset.c, l: b.dataset.l, i: +b.dataset.i };
+    const x0 = (getN(b.dataset.w, b.dataset.c)[b.dataset.l] || [])[+b.dataset.i];
+    if (x0 && sgHas(nDay(x0), b.dataset.c)) alert(SGMSG);
+    else en = { w: b.dataset.w, c: b.dataset.c, l: b.dataset.l, i: +b.dataset.i };
   } else if (a === "nsave") {
     const v = b.closest(".add").querySelector("input,textarea").value.replace(/\s+/g, " ").trim();
-    const nx = getN(b.dataset.w, b.dataset.c)[b.dataset.l][+b.dataset.i],
+    const nx = (getN(b.dataset.w, b.dataset.c)[b.dataset.l] || [])[+b.dataset.i],
       nd = $("#nday");
+    // Gibt es das Stichwort nicht mehr (veralteter Knopf), nichts tun. Unterschriebene Tage sind fest
+    if (!nx || sgHas(nDay(nx), b.dataset.c) || (nd && nd.value && sgHas(nd.value, b.dataset.c))) {
+      if (nx) alert(SGMSG);
+      en = null;
+      save();
+      render();
+      return;
+    }
     if (v) nx.t = v;
     if (nd && nd.value && nd.value !== nDay(nx)) {
       nx.wd = nd.value;
@@ -4952,8 +5791,11 @@ document.addEventListener("change", (ev) => {
     if (v) {
       const all = [...new Set(S.customers.concat(S.archived).map(baseOf))],
         m = all.find((x) => x.toLowerCase() === baseOf(v).toLowerCase()) || baseOf(cap(v));
-      if (!all.includes(m)) S.customers.push(m);
-      if (!S.intern.includes(m)) S.intern.push(m);
+      if (sgBase(m)) alert("Dieser Kunde hat unterschriebene Rapporte. Zuerst die Unterschriften aufheben.");
+      else {
+        if (!all.includes(m)) S.customers.push(m);
+        if (!S.intern.includes(m)) S.intern.push(m);
+      }
     }
     save();
     render();
@@ -4961,6 +5803,12 @@ document.addEventListener("change", (ev) => {
   }
   const e = S.entries.find((x) => x.id === t.dataset.id);
   if (!e) return;
+  // Unterschriebene Rapporte sind fest: der Eintrag selbst, und auch Verschieben in einen unterschriebenen Tag oder zu einem solchen Kunden
+  if (sgHas(e.d, e.c) || (f === "edate" && t.value && sgHas(t.value, e.c)) || (f === "ec" && t.value && sgHas(e.d, t.value))) {
+    alert(SGMSG);
+    render();
+    return;
+  }
   if (["edate", "es", "ee"].includes(f) && t.value) {
     const n = { ...e };
     if (f === "edate") n.d = t.value;
@@ -5056,7 +5904,7 @@ document.addEventListener("input", (ev) => {
     const z = $("#kcnone");
     if (z) {
       z.hidden = n > 0;
-      z.textContent = kcq ? "Kein Kunde gefunden." : "In dieser Woche keine Kunden. Andere Kunden über die Suche.";
+      z.textContent = kcq ? "Kein Kunde gefunden." : "Diese Woche keine Kunden. Andere: Suche.";
     }
     return;
   }
@@ -5147,15 +5995,25 @@ function installCard() {
   const how = instEv
     ? '<button style="width:100%" data-act="install">App installieren</button>'
     : isIos()
-      ? "Im Safari unten auf das Teilen-Symbol (Quadrat mit Pfeil nach oben) tippen und «Zum Home-Bildschirm» wählen. Danach die App vom Home-Bildschirm öffnen. Die installierte App hat einen eigenen Speicher: Daten, die du vorher im Browser erfasst hast, bitte unter ⚙ (Einstellungen) sichern und in der installierten App wieder einlesen."
-      : "Im Chrome oben rechts auf ⋮ tippen und «App installieren» oder «Zum Startbildschirm» wählen.";
-  return `<div class="card"><h2>Als App auf dem Handy</h2><div class="mut" style="margin-bottom:8px">So startet Rapport wie eine normale App ohne Adressleiste, auch ohne Empfang, und der Speicher bleibt dauerhaft erhalten.</div><div>${how}</div></div>`;
+      ? "Im Safari unten auf Teilen (Quadrat mit Pfeil) tippen und «Zum Home-Bildschirm» wählen. Danach von dort öffnen. Die App hat einen eigenen Speicher: Daten aus dem Browser vorher unter ⚙ sichern und in der App wieder einlesen."
+      : "Im Chrome oben rechts ⋮ tippen, dann «App installieren» oder «Zum Startbildschirm».";
+  return `<div class="card"><h2>Als App auf dem Handy ${hq("inst")}</h2>${ht("inst")}<div>${how}</div></div>`;
 }
 
-// Erster Start: kurze Anleitung, verschwindet sobald ein Name, ein Kunde oder ein Eintrag da ist
+// Erster Start (seit v67): kurze Checkliste, die sich von selbst abhakt. Sie verschwindet mit dem ersten Eintrag oder mit «Ausblenden»
+// (das merkt sich dieses Handy, nicht die Sicherung).
+const WSKEY = "rapport_ws";
 function welcomeCard() {
-  if (S.worker || S.customers.length || S.archived.length || S.entries.length) return "";
-  return '<div class="card"><h2>Willkommen bei Rapport</h2><ol style="margin:0;padding-left:20px;line-height:1.55"><li>Unten rechts auf das Zahnrad ⚙ tippen und deinen Namen eintragen. Er erscheint auf dem Rapport.</li><li>Hier unten «Neuer Kunde» antippen und den Kunden anlegen.</li><li>Kunde wählen, dann <b>Arbeit</b>, <b>Fahrt</b> oder <b>Pause</b> antippen. Die Zeit läuft von selbst, mit «Stopp» endet sie.</li><li>Notizen kannst du mit dem Mikrofon der Tastatur diktieren.</li><li>Unter «Woche» siehst du die Tage, unter «Kunden» entstehen die Rapporte als PDF.</li></ol><div class="mut" style="margin-top:8px">Alle Daten bleiben nur auf diesem Handy. Unter ⚙ regelmässig eine Sicherung machen.</div></div>';
+  if (lsGet(WSKEY) || S.entries.length || S.running) return "";
+  const row = (ok, txt, btn) =>
+    `<div class="ck ${ok ? "ok" : "inf"}"><span class="ck-i" aria-hidden="true">${ok ? "✓" : "○"}</span><span class="ck-t">${txt}</span>${ok ? "" : btn}</div>`;
+  return (
+    '<div class="card" id="wc"><h2>Los geht\'s</h2>' +
+    row(!!S.worker, "Name eintragen: Zahnrad ⚙ unten rechts. Er steht auf dem Rapport.", '<button class="sec sb" data-act="tab" data-v="s">⚙ Öffnen</button>') +
+    row(S.customers.length > 0, "Ersten Kunden anlegen.", '<button class="sec sb" data-act="newfrom" data-q="">Kunde anlegen</button>') +
+    row(false, "Kunde wählen, dann «Fahrt», «Arbeit» oder «Pause» tippen.", "") +
+    '<div class="mut" style="margin-top:8px">Alle Daten bleiben auf diesem Handy. Regelmässig sichern (⚙).</div><button class="sec sb" style="margin-top:8px" data-act="wchide">Ausblenden</button></div>'
+  );
 }
 
 window.addEventListener("beforeinstallprompt", (ev) => {
